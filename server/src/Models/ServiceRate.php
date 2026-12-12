@@ -215,6 +215,41 @@ class ServiceRate extends Model
     }
 
     /**
+     * Check if the rate calculation method is "quantity_tiered".
+     */
+    public function isQuantityTiered(): bool
+    {
+        return $this->rate_calculation_method === 'quantity_tiered';
+    }
+
+    /**
+     * The price for a quantity of drop-offs from this rate's bands (service rate fees).
+     *
+     * A band with the unit "waypoint" (the same as a per drop-off band) is the whole price while the quantity is
+     * in it. A band with the unit "per_waypoint" adds its fee for each drop-off in the band to the price
+     * reached at the end of the bands before it. A quantity above every band stays at the last band's price.
+     */
+    public function quantityTierTotal(int $quantity): int
+    {
+        $total = 0;
+
+        foreach ($this->rateFees->sortBy('min') as $band) {
+            if ($quantity < $band->min) {
+                break;
+            }
+
+            if ($band->unit === 'per_waypoint') {
+                $upper = $band->max === null ? $quantity : min($quantity, $band->max);
+                $total += Utils::numbersOnly($band->fee) * ($upper - $band->min + 1);
+            } else {
+                $total = Utils::numbersOnly($band->fee);
+            }
+        }
+
+        return $total;
+    }
+
+    /**
      * Check if the rate calculation method is "per_drop".
      */
     public function isPerDrop(): bool
@@ -769,6 +804,20 @@ class ServiceRate extends Model
             }
         }
 
+        if ($this->isQuantityTiered()) {
+            $tierFee = $this->quantityTierTotal(count($waypoints));
+            $subTotal += $tierFee;
+
+            $lines->push([
+                'raw_amount'       => $tierFee,
+                'details'          => 'Service Fee',
+                'amount'           => $tierFee,
+                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => 'BASE_FEE',
+            ]);
+        }
+
         if ($this->isPerMeter()) {
             $perMeterDistance = $this->normalizeDistanceForUnit($totalDistance, $this->per_meter_unit);
             $rateFee          = $this->normalizeCalculatedMoney($perMeterDistance * $this->per_meter_flat_rate_fee);
@@ -962,6 +1011,19 @@ class ServiceRate extends Model
                     'code'             => 'BASE_FEE',
                 ]);
             }
+        }
+
+        if ($this->isQuantityTiered()) {
+            $tierFee = $this->quantityTierTotal(count($waypoints));
+            $subTotal += $tierFee;
+
+            $lines->push([
+                'details'          => 'Service Fee',
+                'amount'           => $tierFee,
+                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => 'BASE_FEE',
+            ]);
         }
 
         if ($this->isPerMeter()) {
