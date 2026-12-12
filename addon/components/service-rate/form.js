@@ -38,7 +38,7 @@ export default class ServiceRateFormComponent extends Component {
     @action selectRateCalculationMethod({ value: rateCalculationMethod }) {
         this.args.resource.set('rate_calculation_method', rateCalculationMethod);
 
-        if (rateCalculationMethod === 'per_drop') {
+        if (rateCalculationMethod === 'per_drop' || rateCalculationMethod === 'quantity_tiered') {
             this.args.resource.resetPerDropFees();
         } else if (rateCalculationMethod === 'fixed_meter' || rateCalculationMethod === 'fixed_rate') {
             this.serviceRateActions.generateFixedRateFees(this.args.resource);

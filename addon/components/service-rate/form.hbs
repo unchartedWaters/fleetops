@@ -207,6 +207,82 @@
                 </div>
             </div>
         </ContentPanel>
+    {{else if (eq @resource.rate_calculation_method "quantity_tiered")}}
+        <ContentPanel @title={{t "service-rate.fields.quantity-tiered-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
+            <div class="px-2 mb-3">
+                <InfoBlock class="mb-3" @text={{t "service-rate.fields.quantity-tiered-text"}} @exampleText={{t "service-rate.fields.quantity-tiered-example-text"}} />
+
+                <div>
+                    <Button
+                        @text={{t "service-rate.fields.add-drop-off-button"}}
+                        @icon="plus"
+                        @iconPrefix="fas"
+                        @permission={{this.abilityPermission}}
+                        @onClick={{@resource.addPerDropRateFee}}
+                    />
+                </div>
+            </div>
+
+            <div class="table-scrolling-height overflow-y-scroll">
+                <div class="next-table-wrapper h-auto table-fluid rounded-none">
+                    <table class="table table-fixed">
+                        <thead>
+                            <tr>
+                                <th class="w-1/6">{{t "service-rate.fields.min-drop"}}</th>
+                                <th class="w-1/6">{{t "service-rate.fields.max-drop"}}</th>
+                                <th class="w-2/6">{{t "service-rate.fields.charged-as"}}</th>
+                                <th class="w-1/6">{{t "service-rate.fields.fee"}}</th>
+                                <th class="w-1/6"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each @resource.rateFees as |rateFee|}}
+                                <tr>
+                                    <td>
+                                        <Input
+                                            @type="number"
+                                            @value={{rateFee.min}}
+                                            placeholder={{t "service-rate.fields.min"}}
+                                            disabled={{cannot-write @resource}}
+                                            class="form-input w-full"
+                                        />
+                                    </td>
+                                    <td>
+                                        <Input
+                                            @type="number"
+                                            @value={{rateFee.max}}
+                                            placeholder={{t "service-rate.fields.max"}}
+                                            disabled={{cannot-write @resource}}
+                                            class="form-input w-full"
+                                        />
+                                    </td>
+                                    <td>
+                                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
+                                            <PowerSelect
+                                                @options={{get-fleet-ops-options "serviceRateQuantityTierModes"}}
+                                                @selected={{find-by "value" rateFee.unit (get-fleet-ops-options "serviceRateQuantityTierModes")}}
+                                                @onChange={{set-model-attr rateFee "unit"}}
+                                                @triggerClass="form-select form-input form-input-sm"
+                                                @disabled={{cannot-write @resource}}
+                                                as |mode|
+                                            >
+                                                {{mode.label}}
+                                            </PowerSelect>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} disabled={{cannot-write @resource}} />
+                                    </td>
+                                    <td>
+                                        <Button @type="danger" @icon="trash" @onClick={{fn @resource.removePerDropFee rateFee}} />
+                                    </td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}
         <ContentPanel @title="Multi-zone Distance" @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
             <div class="px-2 mb-3">

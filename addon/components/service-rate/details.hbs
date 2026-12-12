@@ -123,6 +123,35 @@
                 </table>
             </div>
         </ContentPanel>
+    {{else if (eq @resource.rate_calculation_method "quantity_tiered")}}
+        <ContentPanel @title={{t "service-rate.fields.quantity-tiered-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
+            <div class="next-table-wrapper h-auto table-fluid rounded-none overflow-x-auto">
+                <table class="table table-fixed w-full">
+                    <thead>
+                        <tr>
+                            <th>{{t "service-rate.fields.min-drop"}}</th>
+                            <th>{{t "service-rate.fields.max-drop"}}</th>
+                            <th>{{t "service-rate.fields.charged-as"}}</th>
+                            <th>{{t "service-rate.fields.fee"}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each @resource.rateFees as |rateFee|}}
+                            <tr>
+                                <td>{{n-a rateFee.min}}</td>
+                                <td>{{n-a rateFee.max}}</td>
+                                <td>{{if (eq rateFee.unit "per_waypoint") "Each drop-off" "Band price"}}</td>
+                                <td>{{format-currency (f-to-int rateFee.fee) @resource.currency}}</td>
+                            </tr>
+                        {{else}}
+                            <tr>
+                                <td colspan="4" class="text-center text-gray-500 italic">No quantity tiers defined</td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+        </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}
         <ContentPanel @title="Multi-zone Distance" @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
             <div class="next-table-wrapper h-auto table-fluid rounded-none overflow-x-auto">

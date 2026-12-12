@@ -1880,7 +1880,12 @@ service-area:
 
 service-rate:
     fields:
+        charged-as: Charged as
         details: Service Rate Details
+        quantity-tiered-example-text: >-
+            For example: 1-3 drop-offs for one price of $12, then $4 for each drop-off from the 4th on. A band that charges one price replaces the earlier bands' price; a band that charges for each drop-off adds to it. This will be added to the sum of the base fee.
+        quantity-tiered-text: This option prices an order by its number of drop-offs, in bands.
+        quantity-tiered-title: Quantity Tiered Options
         terms: Terms
         add-drop-off-button: Add drop-off range
         additional-fee: Additional Fee
