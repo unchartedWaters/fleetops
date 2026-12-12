@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Http\Requests;
 
+use Fleetbase\FleetOps\Models\ServiceRate;
 use Fleetbase\FleetOps\Rules\ComputableAlgo;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\FleetbaseRequest;
@@ -32,7 +33,7 @@ class CreateServiceRateRequest extends FleetbaseRequest
             // did not fill in.
             'service_area'                  => ['nullable', Rule::exists('service_areas', 'public_id')->whereNull('deleted_at')],
             'zone'                          => ['nullable', Rule::exists('zones', 'public_id')->whereNull('deleted_at')],
-            'rate_calculation_method'       => [Rule::requiredIf($this->isMethod('POST')), 'string', 'in:fixed_meter,fixed_rate,per_meter,per_drop,algo,parcel'],
+            'rate_calculation_method'       => [Rule::requiredIf($this->isMethod('POST')), 'string', Rule::in(ServiceRate::calculationMethods())],
             'currency'                      => ['required', 'size:3'],
             'base_fee'                      => ['numeric'],
             'per_meter_unit'                => ['required_if:rate_calculation_method,per_meter', 'string', 'in:km,m,ft,yd,mi'],

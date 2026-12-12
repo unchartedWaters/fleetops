@@ -169,6 +169,70 @@ class ServiceRate extends Model
     }
 
     /**
+     * Calculation methods the console and the API accept without an extension.
+     */
+    public const BUILT_IN_CALCULATION_METHODS = ['fixed_meter', 'fixed_rate', 'per_meter', 'per_drop', 'algo', 'parcel'];
+
+    /**
+     * Calculators registered by extensions, keyed by rate calculation method.
+     *
+     * @var array<string, callable>
+     */
+    protected static array $calculators = [];
+
+    /**
+     * Let an extension price service rates that use its own rate calculation method.
+     *
+     * The calculator receives the service rate and a context array (`entities`, `waypoints`,
+     * `total_distance` in meters, `total_time` in seconds and `payload`, which is null for a preliminary quote)
+     * and returns a list of lines: `['details' => string, 'amount' => int minor units, 'code' => optional string]`.
+     */
+    public static function registerCalculationMethod(string $method, callable $calculator): void
+    {
+        static::$calculators[$method] = $calculator;
+    }
+
+    /**
+     * Every rate calculation method that is valid on a service rate: the built-in ones and registered ones.
+     *
+     * @return string[]
+     */
+    public static function calculationMethods(): array
+    {
+        return array_values(array_unique([...self::BUILT_IN_CALCULATION_METHODS, ...array_keys(static::$calculators)]));
+    }
+
+    /**
+     * Run the calculator registered for this rate's method, if there is one.
+     *
+     * @return array{0: int, 1: \Illuminate\Support\Collection} the amount to add and the quote lines
+     */
+    protected function quoteRegisteredCalculation(array $context): array
+    {
+        $calculator = static::$calculators[$this->rate_calculation_method] ?? null;
+        if ($calculator === null) {
+            return [0, collect()];
+        }
+
+        $total = 0;
+        $lines = collect($calculator($this, $context))->map(function ($line) use (&$total) {
+            $amount = (int) data_get($line, 'amount', 0);
+            $total += $amount;
+
+            return [
+                'details'          => data_get($line, 'details', 'Service Fee'),
+                'raw_amount'       => $amount,
+                'amount'           => $amount,
+                'formatted_amount' => Utils::moneyFormat($amount, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => data_get($line, 'code', 'BASE_FEE'),
+            ];
+        });
+
+        return [$total, $lines];
+    }
+
+    /**
      * Check if the rate calculation method matches the given method.
      *
      * @param string $method
@@ -814,6 +878,17 @@ class ServiceRate extends Model
             ]);
         }
 
+        // a calculation method registered by an extension
+        [$customFee, $customLines] = $this->quoteRegisteredCalculation([
+            'entities'       => $entities,
+            'waypoints'      => $waypoints,
+            'total_distance' => $totalDistance,
+            'total_time'     => $totalTime,
+            'payload'        => null,
+        ]);
+        $subTotal += $customFee;
+        $lines = $lines->merge($customLines);
+
         // if parcel fee's add into the base rate
         if ($this->isParcelService()) {
             $parcels = collect($entities)->where('type', 'parcel')->all();
@@ -1007,6 +1082,17 @@ class ServiceRate extends Model
                 'code'             => 'BASE_FEE',
             ]);
         }
+
+        // a calculation method registered by an extension
+        [$customFee, $customLines] = $this->quoteRegisteredCalculation([
+            'entities'       => $payload->entities->all(),
+            'waypoints'      => $waypoints->all(),
+            'total_distance' => $totalDistance,
+            'total_time'     => $totalTime,
+            'payload'        => $payload,
+        ]);
+        $subTotal += $customFee;
+        $lines = $lines->merge($customLines);
 
         // if parcel fee's add into the base rate
         if ($this->isParcelService()) {
