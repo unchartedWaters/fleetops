@@ -514,6 +514,10 @@
         </ContentPanel>
     {{/if}}
 
+    <RegistryYield @registry="fleet-ops:component:service-rate:form:method" as |RegistryComponent|>
+        <RegistryComponent @resource={{@resource}} @method={{@resource.rate_calculation_method}} />
+    </RegistryYield>
+
     <ContentPanel @title={{t "service-rate.fields.cash-delivery-title"}} @open={{true}} @wrapperClass="bordered-top">
         <Toggle
             @wrapperClass="justify-start-i"
