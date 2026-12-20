@@ -1,14 +1,18 @@
-> v0.7.5 ~ "Saving a driver from the Console"
+> v0.7.9 ~ "Customers can follow their assigned driver live"
 
 ---
-## Fixed
+## Changed
 
-- **Saving a driver from the Console no longer fails with `Column 'rating_count' cannot be null`.** The Console sent the driver's rating figures back as empty on every save, and the server wrote them. A driver's `rating_average` and `rating_count` are worked out from customers' ratings, so creating or updating a driver from the Console now leaves them alone. ([fleetbase/fleetbase#805](https://github.com/fleetbase/fleetbase/issues/805))
+- **Customers can follow their assigned driver live.** With realtime authentication on, a customer's socket token may now subscribe to `driver.<id>` (and `driverAssigned.<id>`) while that driver is assigned to one of the customer's active orders, directly or through one of the order's payload entities.
+  - Access ends when the order is completed or canceled. A customer never gets the channel of a driver who isn't on one of their active orders.
+  - The customer already sees this driver's name, photo and phone number on the order and can chat with and call them, so the channel shows them nothing new beyond the live position.
+  - Before, customers followed only the order and its vehicle, and a customer app subscribing to the driver's channel was refused.
 
 ---
 ## Upgrading
 
-- No migration and no new requirements.
+- No migrations and no new settings.
+- Requires core-api `^2.0.10`.
 
 ---
 ## Need help?
