@@ -123,8 +123,8 @@
                 </table>
             </div>
         </ContentPanel>
-    {{else if (eq @resource.rate_calculation_method "quantity_tiered")}}
-        <ContentPanel @title={{t "service-rate.fields.quantity-tiered-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
+    {{else if (eq @resource.rate_calculation_method "per_package")}}
+        <ContentPanel @title={{t "service-rate.fields.per-package-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
             <div class="next-table-wrapper h-auto table-fluid rounded-none overflow-x-auto">
                 <table class="table table-fixed w-full">
                     <thead>
@@ -145,7 +145,7 @@
                             </tr>
                         {{else}}
                             <tr>
-                                <td colspan="4" class="text-center text-gray-500 italic">No quantity tiers defined</td>
+                                <td colspan="4" class="text-center text-gray-500 italic">No per package bands defined</td>
                             </tr>
                         {{/each}}
                     </tbody>

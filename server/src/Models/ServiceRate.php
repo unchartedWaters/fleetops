@@ -215,11 +215,11 @@ class ServiceRate extends Model
     }
 
     /**
-     * Check if the rate calculation method is "quantity_tiered".
+     * Check if the rate calculation method is "per_package".
      */
-    public function isQuantityTiered(): bool
+    public function isPerPackage(): bool
     {
-        return $this->rate_calculation_method === 'quantity_tiered';
+        return $this->rate_calculation_method === 'per_package';
     }
 
     /**
@@ -229,7 +229,7 @@ class ServiceRate extends Model
      * in it. A band with the unit "per_waypoint" adds its fee for each drop-off in the band to the price
      * reached at the end of the bands before it. A quantity above every band stays at the last band's price.
      */
-    public function quantityTierTotal(int $quantity): int
+    public function perPackageTotal(int $quantity): int
     {
         $total = 0;
 
@@ -804,8 +804,8 @@ class ServiceRate extends Model
             }
         }
 
-        if ($this->isQuantityTiered()) {
-            $tierFee = $this->quantityTierTotal(count($waypoints));
+        if ($this->isPerPackage()) {
+            $tierFee = $this->perPackageTotal(count($waypoints));
             $subTotal += $tierFee;
 
             $lines->push([
@@ -1013,8 +1013,8 @@ class ServiceRate extends Model
             }
         }
 
-        if ($this->isQuantityTiered()) {
-            $tierFee = $this->quantityTierTotal(count($waypoints));
+        if ($this->isPerPackage()) {
+            $tierFee = $this->perPackageTotal(count($waypoints));
             $subTotal += $tierFee;
 
             $lines->push([

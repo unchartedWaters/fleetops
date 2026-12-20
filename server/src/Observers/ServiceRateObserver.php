@@ -17,7 +17,7 @@ class ServiceRateObserver
         $serviceRateFees       = $this->rateFeesInput();
         $serviceRateParcelFees = $this->parcelFeesInput();
 
-        if ($serviceRate->isFixedMeter() || $serviceRate->isPerDrop() || $serviceRate->isQuantityTiered() || $serviceRate->isMultiZoneDistance()) {
+        if ($serviceRate->isFixedMeter() || $serviceRate->isPerDrop() || $serviceRate->isPerPackage() || $serviceRate->isMultiZoneDistance()) {
             $serviceRate->setServiceRateFees($serviceRateFees);
         }
 
@@ -36,7 +36,7 @@ class ServiceRateObserver
         $serviceRateFees       = $this->rateFeesInput();
         $serviceRateParcelFees = $this->parcelFeesInput();
 
-        if ($serviceRate->isFixedMeter() || $serviceRate->isPerDrop() || $serviceRate->isQuantityTiered() || $serviceRate->isMultiZoneDistance()) {
+        if ($serviceRate->isFixedMeter() || $serviceRate->isPerDrop() || $serviceRate->isPerPackage() || $serviceRate->isMultiZoneDistance()) {
             $serviceRate->setServiceRateFees($serviceRateFees);
         }
 

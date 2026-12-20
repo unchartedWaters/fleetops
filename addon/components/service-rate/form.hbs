@@ -207,10 +207,10 @@
                 </div>
             </div>
         </ContentPanel>
-    {{else if (eq @resource.rate_calculation_method "quantity_tiered")}}
-        <ContentPanel @title={{t "service-rate.fields.quantity-tiered-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
+    {{else if (eq @resource.rate_calculation_method "per_package")}}
+        <ContentPanel @title={{t "service-rate.fields.per-package-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">
             <div class="px-2 mb-3">
-                <InfoBlock class="mb-3" @text={{t "service-rate.fields.quantity-tiered-text"}} @exampleText={{t "service-rate.fields.quantity-tiered-example-text"}} />
+                <InfoBlock class="mb-3" @text={{t "service-rate.fields.per-package-text"}} @exampleText={{t "service-rate.fields.per-package-example-text"}} />
 
                 <div>
                     <Button
@@ -259,8 +259,8 @@
                                     <td>
                                         <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                                             <PowerSelect
-                                                @options={{get-fleet-ops-options "serviceRateQuantityTierModes"}}
-                                                @selected={{find-by "value" rateFee.unit (get-fleet-ops-options "serviceRateQuantityTierModes")}}
+                                                @options={{get-fleet-ops-options "serviceRatePerPackageModes"}}
+                                                @selected={{find-by "value" rateFee.unit (get-fleet-ops-options "serviceRatePerPackageModes")}}
                                                 @onChange={{set-model-attr rateFee "unit"}}
                                                 @triggerClass="form-select form-input form-input-sm"
                                                 @disabled={{cannot-write @resource}}
