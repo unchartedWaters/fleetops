@@ -297,7 +297,7 @@
                 <div class="grid grid-cols-4 gap-2 mb-3">
                     <label class="text-xs">{{t "service-rate.fields.overweight"}}<Input @type="number" @value={{@resource.overweight}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
                     <label class="text-xs">{{t "service-rate.fields.max-weight"}}<Input @type="number" @value={{@resource.max_weight}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
-                    <div class="text-xs">{{t "service-rate.fields.weight-unit"}}
+                    <div class="text-xs">{{t "service-rate.fields.weight-limit-unit"}}
                         <PowerSelect @options={{array "kg" "g" "lb" "oz"}} @selected={{@resource.weight_limit_unit}} @onChange={{fn (mut @resource.weight_limit_unit)}} @triggerClass="form-select form-input form-input-sm" @disabled={{cannot-write @resource}} as |unit|>{{unit}}</PowerSelect>
                     </div>
                     <div class="text-xs">{{t "service-rate.fields.oversize-fee"}}
@@ -582,7 +582,7 @@
                                         </div>
                                     </InputGroup>
 
-                                    <InputGroup @name={{t "service-rate.fields.weight-unit"}}>
+                                    <InputGroup @name={{t "service-rate.fields.weight-limit-unit"}}>
                                         <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
                                             <PowerSelect
                                                 @options={{get-fleet-ops-options "weightUnits"}}
