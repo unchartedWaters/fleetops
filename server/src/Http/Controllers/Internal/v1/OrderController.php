@@ -141,6 +141,9 @@ class OrderController extends FleetOpsController
 
                     // a package over the quoted service's maximum weight is left out of the order, and the others stay
                     if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate && is_array(data_get($input, 'payload.entities'))) {
+                        if ($excluded = $serviceQuote->serviceRate->excludedPackages(data_get($input, 'payload.entities'))) {
+                            $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);
+                        }
                         data_set($input, 'payload.entities', $serviceQuote->serviceRate->acceptedPackages(data_get($input, 'payload.entities')));
                     }
 

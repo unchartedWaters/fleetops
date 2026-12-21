@@ -298,14 +298,29 @@ class ServiceRate extends Model
     }
 
     /**
+     * The packages this rate leaves out, each with its position in the order (from 1), weight and reason.
+     */
+    public function excludedPackages($entities): array
+    {
+        $unit = $this->weight_limit_unit ?: 'g';
+
+        return collect($entities)->values()
+            ->map(fn ($entity, $i) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g') ? [
+                'package' => $i + 1,
+                'weight'  => data_get($entity, 'weight') . ' ' . (data_get($entity, 'weight_unit') ?: 'g'),
+                'reason'  => 'over the ' . (float) $this->max_weight . ' ' . $unit . ' maximum weight',
+            ] : null)
+            ->filter()->values()->all();
+    }
+
+    /**
      * The per package lines of a quote: the band price for the accepted packages, the oversize and overweight
-     * fees, and a note, at no charge, for packages over the maximum weight. An order with no packages is priced as one.
+     * fees, and a line at no charge for each package left out for being over the maximum weight. An order with no packages is priced as one.
      */
     private function addPerPackageLines($entities, &$subTotal, $lines): void
     {
         $entities = collect($entities)->all();
         $accepted = $this->acceptedPackages($entities);
-        $excluded = count($entities) - count($accepted);
         $tierFee  = $this->perPackageTotal($entities ? count($accepted) : 1);
         $subTotal += $tierFee;
 
@@ -320,13 +335,13 @@ class ServiceRate extends Model
 
         $this->addOversizeFee($accepted, $subTotal, $lines);
 
-        if ($excluded > 0) {
+        foreach ($this->excludedPackages($entities) as $package) {
             $lines->push([
-                'details'          => $excluded . ($excluded === 1 ? ' package' : ' packages') . ' over the maximum weight ' . ($excluded === 1 ? 'is' : 'are') . ' not accepted',
+                'details'          => sprintf('Package %d (%s) is not accepted: %s', $package['package'], $package['weight'], $package['reason']),
                 'amount'           => 0,
                 'formatted_amount' => Utils::moneyFormat(0, $this->currency),
                 'currency'         => $this->currency,
-                'code'             => 'EXCLUDED_PACKAGES',
+                'code'             => 'EXCLUDED_PACKAGE',
             ]);
         }
     }

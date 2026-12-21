@@ -117,5 +117,9 @@ test('a package over the maximum weight is excluded and the others are still pri
 
     // 2 packages are accepted: $12; 2 are over 50 kg and listed at no charge
     expect($subTotal)->toBe(1200)
-        ->and($lines->pluck('details')->all())->toContain('2 packages over the maximum weight are not accepted');
+        ->and($lines->pluck('details')->all())->toContain('Package 2 (120 lb) is not accepted: over the 50 kg maximum weight', 'Package 4 (60 kg) is not accepted: over the 50 kg maximum weight')
+        ->and($rate->excludedPackages($packages))->toBe([
+            ['package' => 2, 'weight' => '120 lb', 'reason' => 'over the 50 kg maximum weight'],
+            ['package' => 4, 'weight' => '60 kg', 'reason' => 'over the 50 kg maximum weight'],
+        ]);
 });
