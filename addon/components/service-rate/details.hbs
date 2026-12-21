@@ -158,6 +158,7 @@
                 <div>{{t "service-rate.fields.overweight"}}: {{if @resource.overweight (concat @resource.overweight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
                 <div>{{t "service-rate.fields.max-weight"}}: {{if @resource.max_weight (concat @resource.max_weight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
                 <div>{{t "service-rate.fields.oversize-fee"}}: {{format-currency (f-to-int @resource.oversize_fee) @resource.currency}}</div>
+                <div>{{t "service-rate.fields.overweight-fee"}}: {{format-currency (f-to-int @resource.overweight_fee) @resource.currency}}</div>
             </div>
         </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}

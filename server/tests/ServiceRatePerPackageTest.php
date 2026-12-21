@@ -62,7 +62,7 @@ test('a per package rate prices a preliminary quote from its bands', function ()
 function fleetopsLimitedPerPackageRate(array $attributes = []): ServiceRate
 {
     $rate = fleetopsPerPackageRate([['min' => 1, 'max' => null, 'unit' => 'waypoint', 'fee' => 1200]]);
-    $rate->fill(array_merge(['oversize_length' => 50, 'oversize_dimensions_unit' => 'cm', 'overweight' => 20, 'weight_limit_unit' => 'kg', 'oversize_fee' => 700], $attributes));
+    $rate->fill(array_merge(['oversize_length' => 50, 'oversize_dimensions_unit' => 'cm', 'overweight' => 20, 'weight_limit_unit' => 'kg', 'oversize_fee' => 700, 'overweight_fee' => 300], $attributes));
 
     return $rate;
 }
@@ -73,25 +73,37 @@ test('a rate without limits has no oversize packages', function () {
     expect($rate->oversizePackageCount([['length' => 999, 'dimensions_unit' => 'cm', 'weight' => 999, 'weight_unit' => 'kg']]))->toBe(0);
 });
 
-test('a package over the length or weight limit is oversize, converting units, and a missing size is within limits', function () {
+test('oversize counts packages over a size limit and overweight those over the weight limit, converting units', function () {
     $rate = fleetopsLimitedPerPackageRate();
-
-    expect($rate->oversizePackageCount([
+    $packages = [
         ['length' => 24, 'dimensions_unit' => 'in'],  // 60.96 cm, over 50 cm
         ['length' => 10, 'dimensions_unit' => 'in'],  // 25.4 cm
         ['weight' => 30, 'weight_unit' => 'kg'],      // over 20 kg
         ['weight' => 40, 'weight_unit' => 'lb'],      // 18.1 kg
+        ['length' => 80, 'dimensions_unit' => 'cm', 'weight' => 25, 'weight_unit' => 'kg'], // both
         [],                                           // no size given
-    ]))->toBe(2);
+    ];
+
+    expect($rate->oversizePackageCount($packages))->toBe(2)
+        ->and($rate->overweightPackageCount($packages))->toBe(2);
 });
 
-test('a per package quote adds the oversize fee for each oversize package', function () {
+test('a per package quote adds the oversize and overweight fees separately', function () {
     $rate = fleetopsLimitedPerPackageRate();
 
-    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([['length' => 80, 'dimensions_unit' => 'cm'], ['weight' => 25, 'weight_unit' => 'kg'], ['length' => 10, 'dimensions_unit' => 'cm']], ['a']);
+    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([['length' => 80, 'dimensions_unit' => 'cm'], ['weight' => 25, 'weight_unit' => 'kg'], ['length' => 80, 'dimensions_unit' => 'cm', 'weight' => 25, 'weight_unit' => 'kg'], ['length' => 10, 'dimensions_unit' => 'cm']], ['a']);
 
-    expect($subTotal)->toBe(1200 + 2 * 700)
-        ->and($lines->pluck('details')->all())->toContain('Oversize Fee');
+    // 4 packages: $12 + $4 = 1600; oversize on 2 packages = 1400; overweight on 2 packages = 600
+    expect($subTotal)->toBe(1600 + 1400 + 600)
+        ->and($lines->pluck('details')->all())->toContain('Oversize Fee', 'Overweight Fee');
+});
+
+test('a rate with only an overweight fee does not charge for size', function () {
+    $rate = fleetopsLimitedPerPackageRate(['oversize_fee' => 0]);
+
+    [$subTotal] = $rate->quoteFromPreliminaryData([['length' => 80, 'dimensions_unit' => 'cm'], ['weight' => 25, 'weight_unit' => 'kg']], ['a']);
+
+    expect($subTotal)->toBe(1200 + 300);
 });
 
 test('a package over the maximum weight can not be accepted, whatever its unit', function () {

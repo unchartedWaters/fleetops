@@ -73,6 +73,7 @@ class ServiceRate extends Model
         'max_weight',
         'weight_limit_unit',
         'oversize_fee',
+        'overweight_fee',
         'rate_calculation_method',
         'has_cod_fee',
         'cod_calculation_method',
@@ -99,6 +100,7 @@ class ServiceRate extends Model
         'per_meter_flat_rate_fee' => Money::class,
         'cod_flat_fee'            => Money::class,
         'oversize_fee'            => Money::class,
+        'overweight_fee'          => Money::class,
         'peak_hours_flat_fee'     => Money::class,
     ];
 
@@ -269,27 +271,22 @@ class ServiceRate extends Model
     }
 
     /**
-     * How many of the entities are over this rate's package limits (length, width, height, weight). A limit
-     * left empty is not checked, and a package missing a size is within the limit for that size.
+     * How many of the entities are over a size limit (length, width or height). A limit left empty is not
+     * checked, and a package missing a size is within the limit for that size.
      */
     public function oversizePackageCount($entities): int
     {
-        $limits = [
-            ['oversize_length', 'length', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
-            ['oversize_width', 'width', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
-            ['oversize_height', 'height', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
-            ['overweight', 'weight', 'weight_unit', 'weight_limit_unit', Mass::class, 'g'],
-        ];
+        return collect($entities)->filter(fn ($entity) => collect(['length', 'width', 'height'])->contains(
+            fn ($size) => $this->isOverLimit($entity, $this->{'oversize_' . $size}, $size, 'dimensions_unit', $this->oversize_dimensions_unit, Length::class, 'cm')
+        ))->count();
+    }
 
-        return collect($entities)->filter(function ($entity) use ($limits) {
-            foreach ($limits as [$limit, $size, $unit, $limitUnit, $quantity, $base]) {
-                if ($this->isOverLimit($entity, $this->{$limit}, $size, $unit, $this->{$limitUnit}, $quantity, $base)) {
-                    return true;
-                }
-            }
-
-            return false;
-        })->count();
+    /**
+     * How many of the entities are heavier than the overweight limit.
+     */
+    public function overweightPackageCount($entities): int
+    {
+        return collect($entities)->filter(fn ($entity) => $this->isOverLimit($entity, $this->overweight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'))->count();
     }
 
     /**
@@ -317,25 +314,30 @@ class ServiceRate extends Model
     }
 
     /**
-     * Adds the oversize fee, once for each oversize package, to a per package quote.
+     * Adds the oversize and overweight fees, each once for every package that is over its limit, to a per
+     * package quote. A package over both limits is charged both.
      */
     private function addOversizeFee($entities, &$subTotal, $lines): void
     {
-        $fee = (int) Utils::numbersOnly($this->oversize_fee);
-        $fee *= $this->oversizePackageCount($entities);
+        $charges = [
+            ['Oversize Fee', 'OVERSIZE_FEE', (int) Utils::numbersOnly($this->oversize_fee) * $this->oversizePackageCount($entities)],
+            ['Overweight Fee', 'OVERWEIGHT_FEE', (int) Utils::numbersOnly($this->overweight_fee) * $this->overweightPackageCount($entities)],
+        ];
 
-        if ($fee <= 0) {
-            return;
+        foreach ($charges as [$details, $code, $fee]) {
+            if ($fee <= 0) {
+                continue;
+            }
+
+            $subTotal += $fee;
+            $lines->push([
+                'details'          => $details,
+                'amount'           => $fee,
+                'formatted_amount' => Utils::moneyFormat($fee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => $code,
+            ]);
         }
-
-        $subTotal += $fee;
-        $lines->push([
-            'details'          => 'Oversize Fee',
-            'amount'           => $fee,
-            'formatted_amount' => Utils::moneyFormat($fee, $this->currency),
-            'currency'         => $this->currency,
-            'code'             => 'OVERSIZE_FEE',
-        ]);
     }
 
     /**

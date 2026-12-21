@@ -43,6 +43,7 @@ class CreateServiceRateRequest extends FleetbaseRequest
             'max_weight'                    => ['nullable', 'numeric', 'min:0'],
             'weight_limit_unit'               => ['nullable', 'string', 'in:g,kg,lb,oz'],
             'oversize_fee'                  => ['nullable', 'numeric', 'min:0'],
+            'overweight_fee'                => ['nullable', 'numeric', 'min:0'],
             'per_meter_unit'                => ['required_if:rate_calculation_method,per_meter', 'string', 'in:km,m,ft,yd,mi'],
             'per_meter_flat_rate_fee'       => ['required_if:rate_calculation_method,per_meter', 'numeric'],
             'meter_fees'                    => [Rule::requiredIf(function () {

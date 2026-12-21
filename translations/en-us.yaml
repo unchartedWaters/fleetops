@@ -1890,9 +1890,10 @@ service-rate:
         oversize-unit: Size unit
         oversize-width: Oversize width
         overweight: Overweight above
+        overweight-fee: Overweight fee per package
         max-weight: Maximum weight (not accepted above)
         package-limits-title: Package limits
-        package-limits-text: Optional. A package over an oversize or overweight limit adds the oversize fee once. A package over the maximum weight can not be accepted. Leave a limit empty for none.
+        package-limits-text: Optional. A package over a size limit adds the oversize fee, and one over the overweight limit adds the overweight fee, each once per package. A package over the maximum weight can not be accepted. Leave a limit empty for none.
         weight-limit-unit: Weight unit
         per-package-example-text: >-
             For example: 1-3 packages for one price of $12, then $4 for each additional package from the 4th on. A band that charges one price replaces the earlier bands' price; a band that charges for each additional package adds to it. This will be added to the sum of the base fee.

@@ -5,8 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Optional package limits on a service rate: sizes and an overweight limit above which the oversize fee is charged for each package, and a maximum weight above which the order can't be accepted
- * (used by the per package rate calculation method). An empty limit is not checked.
+ * Optional package limits on a service rate, used by the per package rate calculation method: size limits above which
+ * the oversize fee is charged for each package, an overweight limit with its own overweight fee, and a maximum weight
+ * above which the order can't be accepted. An empty limit is not checked.
  */
 return new class extends Migration {
     public function up(): void
@@ -24,13 +25,14 @@ return new class extends Migration {
             $table->decimal('max_weight', 10, 2)->nullable();
             $table->string('weight_limit_unit', 8)->nullable();
             $table->integer('oversize_fee')->default(0)->nullable();
+            $table->integer('overweight_fee')->default(0)->nullable();
         });
     }
 
     public function down(): void
     {
         Schema::table('service_rates', function (Blueprint $table) {
-            $table->dropColumn(['oversize_length', 'oversize_width', 'oversize_height', 'oversize_dimensions_unit', 'overweight', 'max_weight', 'weight_limit_unit', 'oversize_fee']);
+            $table->dropColumn(['oversize_length', 'oversize_width', 'oversize_height', 'oversize_dimensions_unit', 'overweight', 'max_weight', 'weight_limit_unit', 'oversize_fee', 'overweight_fee']);
         });
     }
 };
