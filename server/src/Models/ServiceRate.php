@@ -290,11 +290,45 @@ class ServiceRate extends Model
     }
 
     /**
-     * Whether any of the entities is heavier than this rate's maximum weight. Such an order can't be accepted.
+     * The entities this rate accepts: a package over the maximum weight is excluded, and the others stay.
      */
-    public function exceedsMaxWeight($entities): bool
+    public function acceptedPackages($entities): array
     {
-        return collect($entities)->contains(fn ($entity) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'));
+        return collect($entities)->reject(fn ($entity) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'))->values()->all();
+    }
+
+    /**
+     * The per package lines of a quote: the band price for the accepted packages, the oversize and overweight
+     * fees, and a note, at no charge, for packages over the maximum weight. An order with no packages is priced as one.
+     */
+    private function addPerPackageLines($entities, &$subTotal, $lines): void
+    {
+        $entities = collect($entities)->all();
+        $accepted = $this->acceptedPackages($entities);
+        $excluded = count($entities) - count($accepted);
+        $tierFee  = $this->perPackageTotal($entities ? count($accepted) : 1);
+        $subTotal += $tierFee;
+
+        $lines->push([
+            'raw_amount'       => $tierFee,
+            'details'          => 'Service Fee',
+            'amount'           => $tierFee,
+            'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
+            'currency'         => $this->currency,
+            'code'             => 'BASE_FEE',
+        ]);
+
+        $this->addOversizeFee($accepted, $subTotal, $lines);
+
+        if ($excluded > 0) {
+            $lines->push([
+                'details'          => $excluded . ($excluded === 1 ? ' package' : ' packages') . ' over the maximum weight ' . ($excluded === 1 ? 'is' : 'are') . ' not accepted',
+                'amount'           => 0,
+                'formatted_amount' => Utils::moneyFormat(0, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => 'EXCLUDED_PACKAGES',
+            ]);
+        }
     }
 
     private function isOverLimit($entity, $max, string $size, string $unit, ?string $limitUnit, string $quantity, string $base): bool
@@ -896,19 +930,7 @@ class ServiceRate extends Model
         }
 
         if ($this->isPerPackage()) {
-            $tierFee = $this->perPackageTotal(max(1, count($entities)));
-            $subTotal += $tierFee;
-
-            $lines->push([
-                'raw_amount'       => $tierFee,
-                'details'          => 'Service Fee',
-                'amount'           => $tierFee,
-                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
-                'currency'         => $this->currency,
-                'code'             => 'BASE_FEE',
-            ]);
-
-            $this->addOversizeFee($entities, $subTotal, $lines);
+            $this->addPerPackageLines($entities, $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {
@@ -1107,18 +1129,7 @@ class ServiceRate extends Model
         }
 
         if ($this->isPerPackage()) {
-            $tierFee = $this->perPackageTotal(max(1, count($payload->entities)));
-            $subTotal += $tierFee;
-
-            $lines->push([
-                'details'          => 'Service Fee',
-                'amount'           => $tierFee,
-                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
-                'currency'         => $this->currency,
-                'code'             => 'BASE_FEE',
-            ]);
-
-            $this->addOversizeFee($payload->entities->all(), $subTotal, $lines);
+            $this->addPerPackageLines($payload->entities->all(), $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {

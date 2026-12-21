@@ -174,9 +174,11 @@ class OrderController extends Controller
         $serviceQuote          = $this->resolveServiceQuote($request);
         $integratedVendorOrder = null;
 
-        // a package over the quoted service's maximum weight can't be accepted, even on an earlier quote
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->exceedsMaxWeight($request->input('payload.entities', []))) {
-            return response()->json(['errors' => ['A package is over the maximum weight for this service, so the order can not be accepted.']], 422);
+        // a package over the quoted service's maximum weight is left out of the order, and the others stay
+        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate && is_array($request->input('payload.entities'))) {
+            $accepted = $serviceQuote->serviceRate->acceptedPackages($request->input('payload.entities'));
+            $request->merge(['payload' => array_merge((array) $request->input('payload'), ['entities' => $accepted])]);
+            data_set($input, 'payload.entities', $accepted);
         }
 
         // a per package rate supports one drop-off

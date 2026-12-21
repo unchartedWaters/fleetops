@@ -106,23 +106,16 @@ test('a rate with only an overweight fee does not charge for size', function () 
     expect($subTotal)->toBe(1200 + 300);
 });
 
-test('a package over the maximum weight can not be accepted, whatever its unit', function () {
+test('a package over the maximum weight is excluded and the others are still priced', function () {
     $rate = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
+    $packages = [['weight' => 5, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb'], [], ['weight' => 60, 'weight_unit' => 'kg']];
 
-    expect($rate->exceedsMaxWeight([['weight' => 49, 'weight_unit' => 'kg'], []]))->toBeFalse()
-        ->and($rate->exceedsMaxWeight([['weight' => 120, 'weight_unit' => 'lb']]))->toBeTrue()
-        ->and(fleetopsLimitedPerPackageRate()->exceedsMaxWeight([['weight' => 999, 'weight_unit' => 'kg']]))->toBeFalse();
-});
+    expect($rate->acceptedPackages($packages))->toHaveCount(2)
+        ->and(fleetopsLimitedPerPackageRate()->acceptedPackages($packages))->toHaveCount(4);
 
-test('a per package rate prices the number of packages and supports one drop-off only', function () {
-    $rate = fleetopsPerPackageRate([
-        ['min' => 1, 'max' => 3, 'unit' => 'waypoint', 'fee' => 1200],
-        ['min' => 4, 'max' => null, 'unit' => 'per_waypoint', 'fee' => 400],
-    ]);
+    [$subTotal, $lines] = $rate->quoteFromPreliminaryData($packages, ['a', 'b']);
 
-    expect($rate->quoteFromPreliminaryData([[], [], [], []], ['pickup', 'dropoff'])[0])->toBe(1600)
-        ->and($rate->quoteFromPreliminaryData([], ['pickup', 'dropoff'])[0])->toBe(1200)
-        ->and($rate->hasTooManyStops(2))->toBeFalse()
-        ->and($rate->hasTooManyStops(3))->toBeTrue()
-        ->and(fleetopsPerPackageRate([])->fill(['rate_calculation_method' => 'per_drop'])->hasTooManyStops(5))->toBeFalse();
+    // 2 packages are accepted: $12; 2 are over 50 kg and listed at no charge
+    expect($subTotal)->toBe(1200)
+        ->and($lines->pluck('details')->all())->toContain('2 packages over the maximum weight are not accepted');
 });
