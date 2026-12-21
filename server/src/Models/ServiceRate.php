@@ -296,6 +296,16 @@ class ServiceRate extends Model
     }
 
     /**
+     * Whether there are packages and every one of them is over the maximum weight, so the quote is rejected.
+     */
+    public function rejectsAllPackages($entities): bool
+    {
+        $entities = collect($entities)->all();
+
+        return $entities && !$this->acceptedPackages($entities);
+    }
+
+    /**
      * The packages this rate leaves out, each with its position in the order (from 1), weight and reason.
      */
     public function excludedPackages($entities): array

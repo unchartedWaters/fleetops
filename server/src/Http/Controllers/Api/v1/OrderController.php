@@ -176,6 +176,10 @@ class OrderController extends Controller
 
         // a package over the quoted service's maximum weight is left out of the order, and the others stay
         if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate && is_array($request->input('payload.entities'))) {
+            if ($serviceQuote->serviceRate->rejectsAllPackages($request->input('payload.entities'))) {
+                return response()->json(['errors' => ['Every package is over the maximum weight for this service, so the order can not be accepted.']], 422);
+            }
+
             $accepted = $serviceQuote->serviceRate->acceptedPackages($request->input('payload.entities'));
             if ($excluded = $serviceQuote->serviceRate->excludedPackages($request->input('payload.entities'))) {
                 $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);

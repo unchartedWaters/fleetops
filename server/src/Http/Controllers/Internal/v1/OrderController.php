@@ -141,6 +141,10 @@ class OrderController extends FleetOpsController
 
                     // a package over the quoted service's maximum weight is left out of the order, and the others stay
                     if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate && is_array(data_get($input, 'payload.entities'))) {
+                        if ($serviceQuote->serviceRate->rejectsAllPackages(data_get($input, 'payload.entities'))) {
+                            return response()->error('Every package is over the maximum weight for this service, so the order can not be accepted.');
+                        }
+
                         if ($excluded = $serviceQuote->serviceRate->excludedPackages(data_get($input, 'payload.entities'))) {
                             $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);
                         }

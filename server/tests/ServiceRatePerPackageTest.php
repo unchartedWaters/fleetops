@@ -126,3 +126,12 @@ test('a per package rate prices the number of packages and supports one drop-off
         ->and($rate->hasTooManyStops(3))->toBeTrue()
         ->and((new ServiceRate(['rate_calculation_method' => 'per_drop']))->hasTooManyStops(5))->toBeFalse();
 });
+
+test('a quote is rejected when every package is over the maximum weight', function () {
+    $rate = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
+
+    expect($rate->rejectsAllPackages([['weight' => 60, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb']]))->toBeTrue()
+        ->and($rate->rejectsAllPackages([['weight' => 60, 'weight_unit' => 'kg'], ['weight' => 5, 'weight_unit' => 'kg']]))->toBeFalse()
+        ->and($rate->rejectsAllPackages([]))->toBeFalse()
+        ->and(fleetopsLimitedPerPackageRate()->rejectsAllPackages([['weight' => 999, 'weight_unit' => 'kg']]))->toBeFalse();
+});
