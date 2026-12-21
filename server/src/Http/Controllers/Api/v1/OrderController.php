@@ -179,6 +179,11 @@ class OrderController extends Controller
             return response()->json(['errors' => ['A package is over the maximum weight for this service, so the order can not be accepted.']], 422);
         }
 
+        // a per package rate supports one drop-off
+        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->hasTooManyStops(\count(array_filter([$request->input('payload.pickup'), $request->input('payload.dropoff')])) + \count((array) $request->input('payload.waypoints', [])))) {
+            return response()->json(['errors' => ['This service supports one drop-off.']], 422);
+        }
+
         // if service quote is applied, resolve it
         if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
             // create order with integrated vendor, then resume fleetbase order creation

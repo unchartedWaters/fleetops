@@ -234,10 +234,10 @@ class ServiceRate extends Model
     }
 
     /**
-     * The price for a quantity of drop-offs from this rate's bands (service rate fees).
+     * The price for a number of packages from this rate's bands (service rate fees).
      *
      * A band with the unit "waypoint" (the same as a per drop-off band) is the whole price while the quantity is
-     * in it. A band with the unit "per_waypoint" adds its fee for each drop-off in the band to the price
+     * in it. A band with the unit "per_waypoint" adds its fee for each additional package in the band to the price
      * reached at the end of the bands before it. A quantity above every band stays at the last band's price.
      */
     public function perPackageTotal(int $quantity): int
@@ -258,6 +258,14 @@ class ServiceRate extends Model
         }
 
         return $total;
+    }
+
+    /**
+     * A per package rate supports one drop-off: a pickup and one drop-off make two stops.
+     */
+    public function hasTooManyStops(int $stops): bool
+    {
+        return $this->isPerPackage() && $stops > 2;
     }
 
     /**
@@ -886,7 +894,7 @@ class ServiceRate extends Model
         }
 
         if ($this->isPerPackage()) {
-            $tierFee = $this->perPackageTotal(count($waypoints));
+            $tierFee = $this->perPackageTotal(max(1, count($entities)));
             $subTotal += $tierFee;
 
             $lines->push([
@@ -1097,7 +1105,7 @@ class ServiceRate extends Model
         }
 
         if ($this->isPerPackage()) {
-            $tierFee = $this->perPackageTotal(count($waypoints));
+            $tierFee = $this->perPackageTotal(max(1, count($payload->entities)));
             $subTotal += $tierFee;
 
             $lines->push([

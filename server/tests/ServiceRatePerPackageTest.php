@@ -52,7 +52,7 @@ test('a per package rate prices a preliminary quote from its bands', function ()
     ]);
     $rate->base_fee = 500;
 
-    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([], ['a', 'b', 'c', 'd', 'e']);
+    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([[], [], [], [], []], ['pickup', 'dropoff']);
 
     expect($rate->isPerPackage())->toBeTrue()
         ->and($subTotal)->toBe(2500)
@@ -100,4 +100,17 @@ test('a package over the maximum weight can not be accepted, whatever its unit',
     expect($rate->exceedsMaxWeight([['weight' => 49, 'weight_unit' => 'kg'], []]))->toBeFalse()
         ->and($rate->exceedsMaxWeight([['weight' => 120, 'weight_unit' => 'lb']]))->toBeTrue()
         ->and(fleetopsLimitedPerPackageRate()->exceedsMaxWeight([['weight' => 999, 'weight_unit' => 'kg']]))->toBeFalse();
+});
+
+test('a per package rate prices the number of packages and supports one drop-off only', function () {
+    $rate = fleetopsPerPackageRate([
+        ['min' => 1, 'max' => 3, 'unit' => 'waypoint', 'fee' => 1200],
+        ['min' => 4, 'max' => null, 'unit' => 'per_waypoint', 'fee' => 400],
+    ]);
+
+    expect($rate->quoteFromPreliminaryData([[], [], [], []], ['pickup', 'dropoff'])[0])->toBe(1600)
+        ->and($rate->quoteFromPreliminaryData([], ['pickup', 'dropoff'])[0])->toBe(1200)
+        ->and($rate->hasTooManyStops(2))->toBeFalse()
+        ->and($rate->hasTooManyStops(3))->toBeTrue()
+        ->and(fleetopsPerPackageRate([])->fill(['rate_calculation_method' => 'per_drop'])->hasTooManyStops(5))->toBeFalse();
 });

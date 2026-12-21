@@ -144,6 +144,11 @@ class OrderController extends FleetOpsController
                         return response()->error('A package is over the maximum weight for this service, so the order can not be accepted.');
                     }
 
+                    // a per package rate supports one drop-off
+                    if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->hasTooManyStops(\count(array_filter([$request->input('order.payload.pickup'), $request->input('order.payload.dropoff')])) + \count((array) $request->input('order.payload.waypoints', [])))) {
+                        return response()->error('This service supports one drop-off.');
+                    }
+
                     $this->normalizeCustomerType($input);
                     $this->refuseOtherCompanysAssignments($input);
 
