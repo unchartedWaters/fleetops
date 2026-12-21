@@ -1882,6 +1882,7 @@ service-rate:
     fields:
         charged-as: Charged as
         details: Service Rate Details
+        no-limit: No limit
         per-package-example-text: >-
             For example: 1-3 drop-offs for one price of $12, then $4 for each drop-off from the 4th on. A band that charges one price replaces the earlier bands' price; a band that charges for each drop-off adds to it. This will be added to the sum of the base fee.
         per-package-text: This option prices an order by its number of drop-offs, in bands.
