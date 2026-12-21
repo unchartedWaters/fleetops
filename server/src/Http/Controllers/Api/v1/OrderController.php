@@ -174,6 +174,11 @@ class OrderController extends Controller
         $serviceQuote          = $this->resolveServiceQuote($request);
         $integratedVendorOrder = null;
 
+        // a package over the quoted service's maximum weight can't be accepted, even on an earlier quote
+        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->exceedsMaxWeight($request->input('payload.entities', []))) {
+            return response()->json(['errors' => ['A package is over the maximum weight for this service, so the order can not be accepted.']], 422);
+        }
+
         // if service quote is applied, resolve it
         if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
             // create order with integrated vendor, then resume fleetbase order creation

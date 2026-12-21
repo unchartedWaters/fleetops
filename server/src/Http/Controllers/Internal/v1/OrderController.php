@@ -139,6 +139,11 @@ class OrderController extends FleetOpsController
                 function ($request, &$input) {
                     $serviceQuote = ServiceQuote::resolveFromRequest($request);
 
+                    // a package over the quoted service's maximum weight can't be accepted, even on an earlier quote
+                    if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->exceedsMaxWeight($request->input('order.payload.entities', []))) {
+                        return response()->error('A package is over the maximum weight for this service, so the order can not be accepted.');
+                    }
+
                     $this->normalizeCustomerType($input);
                     $this->refuseOtherCompanysAssignments($input);
 
