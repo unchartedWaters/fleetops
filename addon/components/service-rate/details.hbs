@@ -129,23 +129,22 @@
                 <table class="table table-fixed w-full">
                     <thead>
                         <tr>
-                            <th>{{t "service-rate.fields.per-package-min"}}</th>
-                            <th>{{t "service-rate.fields.per-package-max"}}</th>
-                            <th>{{t "service-rate.fields.charged-as"}}</th>
-                            <th>{{t "service-rate.fields.fee"}}</th>
+                            <th>{{t "service-rate.fields.per-package-from"}}</th>
+                            <th>{{t "service-rate.fields.per-package-quantity"}}</th>
+                            <th>{{t "service-rate.fields.per-package-fee"}}</th>
                         </tr>
                     </thead>
                     <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>{{@resource.base_quantity}}</td>
+                            <td>{{format-currency (f-to-int @resource.base_fee) @resource.currency}} ({{t "service-rate.fields.per-package-base-fee"}})</td>
+                        </tr>
                         {{#each @resource.rateFees as |rateFee|}}
                             <tr>
-                                <td>{{n-a rateFee.min}}</td>
-                                <td>{{if rateFee.max rateFee.max (t "service-rate.fields.no-limit")}}</td>
-                                <td>{{if (eq rateFee.unit "per_waypoint") "Each additional package" "Band price"}}</td>
+                                <td>{{rateFee.min}}</td>
+                                <td>{{if rateFee.max (add (sub rateFee.max rateFee.min) 1) (t "service-rate.fields.no-limit")}}</td>
                                 <td>{{format-currency (f-to-int rateFee.fee) @resource.currency}}</td>
-                            </tr>
-                        {{else}}
-                            <tr>
-                                <td colspan="4" class="text-center text-gray-500 italic">No per package bands defined</td>
                             </tr>
                         {{/each}}
                     </tbody>

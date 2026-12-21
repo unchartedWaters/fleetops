@@ -3,65 +3,58 @@
 use Fleetbase\FleetOps\Models\ServiceRate;
 use Fleetbase\FleetOps\Models\ServiceRateFee;
 
-function fleetopsPerPackageRate(array $bands): ServiceRate
+// The base fee is the first tier and includes `base_quantity` packages; each later tier charges its fee for every
+// package in it, up to its optional quantity (max - min + 1; empty is open-ended).
+function fleetopsPerPackageRate(array $tiers, array $attributes = []): ServiceRate
 {
-    $rate = new ServiceRate(['rate_calculation_method' => 'per_package', 'base_fee' => 0, 'currency' => 'USD']);
-    $rate->setRelation('rateFees', collect(array_map(fn ($band) => new ServiceRateFee($band), $bands)));
+    $rate = new ServiceRate(array_merge(['rate_calculation_method' => 'per_package', 'base_fee' => 1200, 'base_quantity' => 3, 'currency' => 'USD'], $attributes));
+    $rate->setRelation('rateFees', collect(array_map(fn ($tier) => new ServiceRateFee($tier + ['unit' => 'per_waypoint']), $tiers)));
 
     return $rate;
 }
 
-test('flat bands charge the fee of the band the quantity is in, as per drop-off does', function () {
-    $rate = fleetopsPerPackageRate([
-        ['min' => 1, 'max' => 3, 'unit' => 'waypoint', 'fee' => 1200],
-        ['min' => 4, 'max' => 6, 'unit' => 'waypoint', 'fee' => 2000],
-    ]);
+test('the base fee includes its quantity and a later tier charges each package in it', function () {
+    $rate = fleetopsPerPackageRate([['min' => 4, 'max' => null, 'fee' => 400]]);
 
-    expect($rate->perPackageTotal(2))->toBe(1200)
-        ->and($rate->perPackageTotal(5))->toBe(2000)
-        ->and($rate->perPackageTotal(9))->toBe(2000)
-        ->and($rate->perPackageTotal(0))->toBe(0);
+    expect($rate->perPackageTotal(2))->toBe(0)
+        ->and($rate->perPackageTotal(3))->toBe(0)
+        ->and($rate->perPackageTotal(4))->toBe(400)
+        ->and($rate->perPackageTotal(10))->toBe(2800);
 });
 
-test('a per drop-off band adds its fee for each drop-off above the bands before it', function () {
+test('a tier with a quantity stops there and the next tier takes over', function () {
     $rate = fleetopsPerPackageRate([
-        ['min' => 1, 'max' => 3, 'unit' => 'waypoint', 'fee' => 1200],
-        ['min' => 4, 'max' => null, 'unit' => 'per_waypoint', 'fee' => 400],
+        ['min' => 4, 'max' => 5, 'fee' => 400],
+        ['min' => 6, 'max' => null, 'fee' => 300],
     ]);
 
-    expect($rate->perPackageTotal(3))->toBe(1200)
-        ->and($rate->perPackageTotal(4))->toBe(1600)
-        ->and($rate->perPackageTotal(5))->toBe(2000)
-        ->and($rate->perPackageTotal(10))->toBe(4000);
+    expect($rate->perPackageTotal(5))->toBe(800)
+        ->and($rate->perPackageTotal(6))->toBe(1100)
+        ->and($rate->perPackageTotal(9))->toBe(2000);
 });
 
-test('a per drop-off band with a maximum stops adding at the maximum', function () {
-    $rate = fleetopsPerPackageRate([
-        ['min' => 1, 'max' => 2, 'unit' => 'per_waypoint', 'fee' => 500],
-        ['min' => 3, 'max' => null, 'unit' => 'waypoint', 'fee' => 2500],
-    ]);
-
-    expect($rate->perPackageTotal(2))->toBe(1000)
-        ->and($rate->perPackageTotal(7))->toBe(2500);
+test('without a tier after the base, packages beyond the base quantity cost nothing more', function () {
+    expect(fleetopsPerPackageRate([])->perPackageTotal(9))->toBe(0);
 });
 
-test('a per package rate prices a preliminary quote from its bands', function () {
-    $rate = fleetopsPerPackageRate([
-        ['min' => 1, 'max' => 3, 'unit' => 'waypoint', 'fee' => 1200],
-        ['min' => 4, 'max' => null, 'unit' => 'per_waypoint', 'fee' => 400],
-    ]);
-    $rate->base_fee = 500;
+test('a per package quote is the base fee plus the tiers', function () {
+    $rate = fleetopsPerPackageRate([['min' => 4, 'max' => null, 'fee' => 400]]);
 
     [$subTotal, $lines] = $rate->quoteFromPreliminaryData([[], [], [], [], []], ['pickup', 'dropoff']);
 
     expect($rate->isPerPackage())->toBeTrue()
-        ->and($subTotal)->toBe(2500)
-        ->and($lines->pluck('details')->all())->toBe(['Base Fee', 'Service Fee']);
+        ->and($subTotal)->toBe(1200 + 800)
+        ->and($lines->pluck('details')->all())->toBe(['Base Fee', 'Additional Packages']);
+
+    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([[], []], ['pickup', 'dropoff']);
+
+    expect($subTotal)->toBe(1200)
+        ->and($lines->pluck('details')->all())->toBe(['Base Fee']);
 });
 
 function fleetopsLimitedPerPackageRate(array $attributes = []): ServiceRate
 {
-    $rate = fleetopsPerPackageRate([['min' => 1, 'max' => null, 'unit' => 'waypoint', 'fee' => 1200]]);
+    $rate = fleetopsPerPackageRate([['min' => 4, 'max' => null, 'fee' => 400]]);
     $rate->fill(array_merge(['oversize_length' => 50, 'oversize_dimensions_unit' => 'cm', 'overweight' => 20, 'weight_limit_unit' => 'kg', 'oversize_fee' => 700, 'overweight_fee' => 300], $attributes));
 
     return $rate;
@@ -122,4 +115,14 @@ test('a package over the maximum weight is excluded and the others are still pri
             ['package' => 2, 'weight' => '120 lb', 'reason' => 'over the 50 kg maximum weight'],
             ['package' => 4, 'weight' => '60 kg', 'reason' => 'over the 50 kg maximum weight'],
         ]);
+});
+
+test('a per package rate prices the number of packages and supports one drop-off only', function () {
+    $rate = fleetopsPerPackageRate([['min' => 4, 'max' => null, 'fee' => 400]]);
+
+    expect($rate->quoteFromPreliminaryData([[], [], [], []], ['pickup', 'dropoff'])[0])->toBe(1600)
+        ->and($rate->quoteFromPreliminaryData([], ['pickup', 'dropoff'])[0])->toBe(1200)
+        ->and($rate->hasTooManyStops(2))->toBeFalse()
+        ->and($rate->hasTooManyStops(3))->toBeTrue()
+        ->and((new ServiceRate(['rate_calculation_method' => 'per_drop']))->hasTooManyStops(5))->toBeFalse();
 });

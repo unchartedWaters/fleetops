@@ -8,11 +8,9 @@ module('Unit | Utility | fleet-ops-options', function () {
         assert.ok(result);
     });
 
-    test('it offers per package as a rate calculation method with its band modes', function (assert) {
+    test('it offers per package as a rate calculation method', function (assert) {
         const methods = fleetOpsOptions('serviceRateCalculationMethods').map((method) => method.value);
-        const modes = fleetOpsOptions('serviceRatePerPackageModes').map((mode) => mode.value);
 
         assert.ok(methods.includes('per_package'));
-        assert.deepEqual(modes, ['waypoint', 'per_waypoint']);
     });
 });

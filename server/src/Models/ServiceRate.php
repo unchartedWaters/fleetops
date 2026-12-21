@@ -62,6 +62,7 @@ class ServiceRate extends Model
         'per_meter_flat_rate_fee',
         'per_meter_unit',
         'base_fee',
+        'base_quantity',
         'algorithm',
         'max_distance_unit',
         'max_distance',
@@ -236,27 +237,24 @@ class ServiceRate extends Model
     }
 
     /**
-     * The price for a number of packages from this rate's bands (service rate fees).
-     *
-     * A band with the unit "waypoint" (the same as a per drop-off band) is the whole price while the quantity is
-     * in it. A band with the unit "per_waypoint" adds its fee for each additional package in the band to the price
-     * reached at the end of the bands before it. A quantity above every band stays at the last band's price.
+     * The price of the packages after the ones the base fee includes (`base_quantity`), from this rate's later tiers
+     * (service rate fees, in order). Each tier charges its fee for every package in it, for as many packages as its
+     * quantity (max - min + 1; no max is open-ended). Packages beyond the last tier cost nothing more.
      */
-    public function perPackageTotal(int $quantity): int
+    public function perPackageTotal(int $count): int
     {
-        $total = 0;
+        $remaining = max(0, $count - max(1, (int) $this->base_quantity));
+        $total     = 0;
 
-        foreach ($this->rateFees->sortBy('min') as $band) {
-            if ($quantity < $band->min) {
+        foreach ($this->rateFees->sortBy('min') as $tier) {
+            if ($remaining <= 0) {
                 break;
             }
 
-            if ($band->unit === 'per_waypoint') {
-                $upper = $band->max === null ? $quantity : min($quantity, $band->max);
-                $total += Utils::numbersOnly($band->fee) * ($upper - $band->min + 1);
-            } else {
-                $total = Utils::numbersOnly($band->fee);
-            }
+            $quantity = $tier->max ? max(1, $tier->max - $tier->min + 1) : $remaining;
+            $used     = min($remaining, $quantity);
+            $total += Utils::numbersOnly($tier->fee) * $used;
+            $remaining -= $used;
         }
 
         return $total;
@@ -315,23 +313,25 @@ class ServiceRate extends Model
 
     /**
      * The per package lines of a quote: the band price for the accepted packages, the oversize and overweight
-     * fees, and a line at no charge for each package left out for being over the maximum weight. An order with no packages is priced as one.
+     * fees, and a line at no charge for each package left out for being over the maximum weight. The base fee line is added before this.
      */
     private function addPerPackageLines($entities, &$subTotal, $lines): void
     {
         $entities = collect($entities)->all();
         $accepted = $this->acceptedPackages($entities);
-        $tierFee  = $this->perPackageTotal($entities ? count($accepted) : 1);
-        $subTotal += $tierFee;
+        $tierFee  = $this->perPackageTotal(count($accepted));
 
-        $lines->push([
-            'raw_amount'       => $tierFee,
-            'details'          => 'Service Fee',
-            'amount'           => $tierFee,
-            'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
-            'currency'         => $this->currency,
-            'code'             => 'BASE_FEE',
-        ]);
+        if ($tierFee > 0) {
+            $subTotal += $tierFee;
+            $lines->push([
+                'raw_amount'       => $tierFee,
+                'details'          => 'Additional Packages',
+                'amount'           => $tierFee,
+                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => 'BASE_FEE',
+            ]);
+        }
 
         $this->addOversizeFee($accepted, $subTotal, $lines);
 

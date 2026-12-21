@@ -35,6 +35,7 @@ class CreateServiceRateRequest extends FleetbaseRequest
             'rate_calculation_method'       => [Rule::requiredIf($this->isMethod('POST')), 'string', 'in:fixed_meter,fixed_rate,per_meter,per_drop,per_package,algo,parcel'],
             'currency'                      => ['required', 'size:3'],
             'base_fee'                      => ['numeric'],
+            'base_quantity'                 => ['nullable', 'integer', 'min:1'],
             'oversize_length'                    => ['nullable', 'numeric', 'min:0'],
             'oversize_width'                     => ['nullable', 'numeric', 'min:0'],
             'oversize_height'                    => ['nullable', 'numeric', 'min:0'],

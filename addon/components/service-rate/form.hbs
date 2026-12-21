@@ -212,13 +212,18 @@
             <div class="px-2 mb-3">
                 <InfoBlock class="mb-3" @text={{t "service-rate.fields.per-package-text"}} @exampleText={{t "service-rate.fields.per-package-example-text"}} />
 
+                <label class="text-xs block mb-3">{{t "service-rate.fields.per-package-base-quantity"}}
+                    <Input @type="number" min="1" @value={{@resource.base_quantity}} {{on "change" this.reflowPackageTiers}} disabled={{cannot-write @resource}} class="form-input w-full" />
+                </label>
+
                 <div>
                     <Button
                         @text={{t "service-rate.fields.per-package-add-button"}}
                         @icon="plus"
                         @iconPrefix="fas"
                         @permission={{this.abilityPermission}}
-                        @onClick={{@resource.addPerDropRateFee}}
+                        @disabled={{not this.canAddPackageTier}}
+                        @onClick={{this.addPackageTier}}
                     />
                 </div>
             </div>
@@ -228,53 +233,32 @@
                     <table class="table table-fixed">
                         <thead>
                             <tr>
-                                <th class="w-1/6">{{t "service-rate.fields.per-package-min"}}</th>
-                                <th class="w-1/6">{{t "service-rate.fields.per-package-max"}}</th>
-                                <th class="w-2/6">{{t "service-rate.fields.charged-as"}}</th>
-                                <th class="w-1/6">{{t "service-rate.fields.fee"}}</th>
+                                <th class="w-1/4">{{t "service-rate.fields.per-package-from"}}</th>
+                                <th class="w-1/4">{{t "service-rate.fields.per-package-quantity"}}</th>
+                                <th class="w-1/3">{{t "service-rate.fields.per-package-fee"}}</th>
                                 <th class="w-1/6"></th>
                             </tr>
                         </thead>
                         <tbody>
                             {{#each @resource.rateFees as |rateFee|}}
                                 <tr>
+                                    <td>{{rateFee.min}}</td>
                                     <td>
                                         <Input
                                             @type="number"
-                                            @value={{rateFee.min}}
-                                            placeholder={{t "service-rate.fields.min"}}
+                                            min="1"
+                                            value={{if rateFee.max (add (sub rateFee.max rateFee.min) 1)}}
+                                            placeholder={{t "service-rate.fields.per-package-open"}}
                                             disabled={{cannot-write @resource}}
                                             class="form-input w-full"
+                                            {{on "change" (fn this.setPackageTierQuantity rateFee)}}
                                         />
-                                    </td>
-                                    <td>
-                                        <Input
-                                            @type="number"
-                                            @value={{rateFee.max}}
-                                            placeholder={{t "service-rate.fields.max"}}
-                                            disabled={{cannot-write @resource}}
-                                            class="form-input w-full"
-                                        />
-                                    </td>
-                                    <td>
-                                        <div class="fleetbase-model-select fleetbase-power-select ember-model-select">
-                                            <PowerSelect
-                                                @options={{get-fleet-ops-options "serviceRatePerPackageModes"}}
-                                                @selected={{find-by "value" rateFee.unit (get-fleet-ops-options "serviceRatePerPackageModes")}}
-                                                @onChange={{set-model-attr rateFee "unit"}}
-                                                @triggerClass="form-select form-input form-input-sm"
-                                                @disabled={{cannot-write @resource}}
-                                                as |mode|
-                                            >
-                                                {{mode.label}}
-                                            </PowerSelect>
-                                        </div>
                                     </td>
                                     <td>
                                         <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{rateFee.fee}} disabled={{cannot-write @resource}} />
                                     </td>
                                     <td>
-                                        <Button @type="danger" @icon="trash" @onClick={{fn @resource.removePerDropFee rateFee}} />
+                                        <Button @type="danger" @icon="trash" @onClick={{fn this.removePackageTier rateFee}} />
                                     </td>
                                 </tr>
                             {{/each}}

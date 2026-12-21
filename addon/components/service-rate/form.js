@@ -38,7 +38,11 @@ export default class ServiceRateFormComponent extends Component {
     @action selectRateCalculationMethod({ value: rateCalculationMethod }) {
         this.args.resource.set('rate_calculation_method', rateCalculationMethod);
 
-        if (rateCalculationMethod === 'per_drop' || rateCalculationMethod === 'per_package') {
+        if (rateCalculationMethod === 'per_package') {
+            // the base fee is the first tier, so start with no later tiers
+            this.args.resource.resetPerDropFees();
+            [...this.args.resource.rateFees].forEach((fee) => this.args.resource.removePerDropFee(fee));
+        } else if (rateCalculationMethod === 'per_drop') {
             this.args.resource.resetPerDropFees();
         } else if (rateCalculationMethod === 'fixed_meter' || rateCalculationMethod === 'fixed_rate') {
             this.serviceRateActions.generateFixedRateFees(this.args.resource);
@@ -46,6 +50,42 @@ export default class ServiceRateFormComponent extends Component {
             this.args.resource.addMultiZoneDistanceRule();
             this.args.resource.addMultiZoneDistanceFallbackRule();
         }
+    }
+
+    get canAddPackageTier() {
+        const tiers = this.args.resource.rateFees;
+
+        return !tiers.length || Boolean(tiers[tiers.length - 1].max);
+    }
+
+    // Tiers are stored as ranges (min-max); the form edits them as quantities that follow the base quantity.
+    @action reflowPackageTiers() {
+        let start = (Number(this.args.resource.base_quantity) || 1) + 1;
+
+        [...this.args.resource.rateFees]
+            .sort((a, b) => a.min - b.min)
+            .forEach((tier) => {
+                const quantity = tier.max ? tier.max - tier.min + 1 : null;
+                tier.set('min', start);
+                tier.set('max', quantity ? start + quantity - 1 : null);
+                start += quantity ?? 0;
+            });
+    }
+
+    @action addPackageTier() {
+        const tier = this.args.resource.addPerDropRateFee();
+        tier.setProperties({ unit: 'per_waypoint', min: Number.MAX_SAFE_INTEGER, max: null });
+        this.reflowPackageTiers();
+    }
+
+    @action setPackageTierQuantity(tier, { target }) {
+        tier.set('max', target.value ? Number(tier.min) + Number(target.value) - 1 : null);
+        this.reflowPackageTiers();
+    }
+
+    @action removePackageTier(tier) {
+        this.args.resource.removePerDropFee(tier);
+        this.reflowPackageTiers();
     }
 
     @action onMaxDistanceChange() {

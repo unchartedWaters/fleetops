@@ -460,11 +460,6 @@ export const serviceRateCalculationMethods = [
     { label: 'Algorithm', value: 'algo', description: 'Cost calculated dynamically using algorithmic logic.' },
 ];
 
-export const serviceRatePerPackageModes = [
-    { label: 'One price for the band', value: 'waypoint', description: 'The fee is the whole price while the number of packages is in this band.' },
-    { label: 'Each additional package', value: 'per_waypoint', description: 'The fee is added for each additional package in this band, on top of the bands before it.' },
-];
-
 export const serviceRateCodCalculationMethods = [
     { label: 'Flat Fee', value: 'flat', description: 'A fixed fee applied to all COD transactions.' },
     { label: 'Percentage', value: 'percentage', description: 'Fee calculated as a percentage of the COD amount.' },
@@ -951,7 +946,6 @@ export default function fleetOpsOptions(key) {
         routeProfileOptions,
         podOptions,
         serviceRateCalculationMethods,
-        serviceRatePerPackageModes,
         serviceRateCodCalculationMethods,
         serviceRatePeakHourCalculationMethods,
         distanceUnits,
