@@ -148,7 +148,12 @@ class OrderController extends FleetOpsController
                         if ($excluded = $serviceQuote->serviceRate->excludedPackages(data_get($input, 'payload.entities'))) {
                             $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);
                         }
-                        data_set($input, 'payload.entities', $serviceQuote->serviceRate->acceptedPackages(data_get($input, 'payload.entities')));
+                        $accepted = $serviceQuote->serviceRate->acceptedPackages(data_get($input, 'payload.entities'));
+                        data_set($input, 'payload.entities', $accepted);
+                        // the payload is saved from the raw request later, so it needs the accepted list too
+                        $rawOrder = (array) $request->input('order');
+                        data_set($rawOrder, 'payload.entities', $accepted);
+                        $request->merge(['order' => $rawOrder]);
                     }
 
                     // a per package rate supports one drop-off
