@@ -1883,6 +1883,17 @@ service-rate:
         charged-as: Charged as
         details: Service Rate Details
         no-limit: No limit
+        oversize-dimensions: Oversize above (length × width × height)
+        oversize-fee: Oversize fee per package
+        oversize-height: Oversize height
+        oversize-length: Oversize length
+        oversize-unit: Size unit
+        oversize-width: Oversize width
+        overweight: Overweight above
+        max-weight: Maximum weight (not accepted above)
+        package-limits-title: Package limits
+        package-limits-text: Optional. A package over an oversize or overweight limit adds the oversize fee once. A package over the maximum weight can not be accepted. Leave a limit empty for none.
+        weight-unit: Weight unit
         per-package-example-text: >-
             For example: 1-3 drop-offs for one price of $12, then $4 for each drop-off from the 4th on. A band that charges one price replaces the earlier bands' price; a band that charges for each drop-off adds to it. This will be added to the sum of the base fee.
         per-package-text: This option prices an order by its number of drop-offs, in bands.

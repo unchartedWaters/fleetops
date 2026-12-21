@@ -264,6 +264,10 @@ class ServiceQuoteController extends Controller
             $serviceRate   = $this->findServiceRateByUuid($service);
             $serviceQuotes = collect();
 
+            if ($serviceRate && $serviceRate->exceedsMaxWeight($entities)) {
+                return response()->json(['error' => 'A package is over the maximum weight for this service, so the order can not be accepted.'], 422);
+            }
+
             if ($serviceRate) {
                 [$subTotal, $lines] = $serviceRate->quoteFromPreliminaryData($entities, $waypoints, $totalDistance, $totalTime, $isCashOnDelivery, $endpointCount);
 
@@ -307,6 +311,11 @@ class ServiceQuoteController extends Controller
 
         // calculate quotes
         foreach ($serviceRates as $serviceRate) {
+            // a service that can't take a package this heavy is not offered
+            if ($serviceRate->exceedsMaxWeight($entities)) {
+                continue;
+            }
+
             [$subTotal, $lines] = $serviceRate->quoteFromPreliminaryData($entities, $waypoints, $totalDistance, $totalTime, $isCashOnDelivery, $endpointCount);
 
             $quote = $this->createServiceQuote([

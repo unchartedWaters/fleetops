@@ -14,6 +14,8 @@ use Fleetbase\Traits\SendsWebhooks;
 use Fleetbase\Traits\TracksApiCredential;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use PhpUnitsOfMeasure\PhysicalQuantity\Length;
+use PhpUnitsOfMeasure\PhysicalQuantity\Mass;
 
 class ServiceRate extends Model
 {
@@ -63,6 +65,14 @@ class ServiceRate extends Model
         'algorithm',
         'max_distance_unit',
         'max_distance',
+        'oversize_length',
+        'oversize_width',
+        'oversize_height',
+        'oversize_dimensions_unit',
+        'overweight',
+        'max_weight',
+        'weight_limit_unit',
+        'oversize_fee',
         'rate_calculation_method',
         'has_cod_fee',
         'cod_calculation_method',
@@ -88,6 +98,7 @@ class ServiceRate extends Model
         'base_fee'                => Money::class,
         'per_meter_flat_rate_fee' => Money::class,
         'cod_flat_fee'            => Money::class,
+        'oversize_fee'            => Money::class,
         'peak_hours_flat_fee'     => Money::class,
     ];
 
@@ -247,6 +258,76 @@ class ServiceRate extends Model
         }
 
         return $total;
+    }
+
+    /**
+     * How many of the entities are over this rate's package limits (length, width, height, weight). A limit
+     * left empty is not checked, and a package missing a size is within the limit for that size.
+     */
+    public function oversizePackageCount($entities): int
+    {
+        $limits = [
+            ['oversize_length', 'length', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
+            ['oversize_width', 'width', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
+            ['oversize_height', 'height', 'dimensions_unit', 'oversize_dimensions_unit', Length::class, 'cm'],
+            ['overweight', 'weight', 'weight_unit', 'weight_limit_unit', Mass::class, 'g'],
+        ];
+
+        return collect($entities)->filter(function ($entity) use ($limits) {
+            foreach ($limits as [$limit, $size, $unit, $limitUnit, $quantity, $base]) {
+                if ($this->isOverLimit($entity, $this->{$limit}, $size, $unit, $this->{$limitUnit}, $quantity, $base)) {
+                    return true;
+                }
+            }
+
+            return false;
+        })->count();
+    }
+
+    /**
+     * Whether any of the entities is heavier than this rate's maximum weight. Such an order can't be accepted.
+     */
+    public function exceedsMaxWeight($entities): bool
+    {
+        return collect($entities)->contains(fn ($entity) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'));
+    }
+
+    private function isOverLimit($entity, $max, string $size, string $unit, ?string $limitUnit, string $quantity, string $base): bool
+    {
+        $max   = (float) $max;
+        $value = (float) data_get($entity, $size);
+
+        if ($max <= 0 || $value <= 0) {
+            return false;
+        }
+
+        try {
+            return (new $quantity($value, data_get($entity, $unit) ?: $base))->toUnit($base) > (new $quantity($max, $limitUnit ?: $base))->toUnit($base);
+        } catch (\Throwable $e) {
+            return false; // an unknown unit can't be compared
+        }
+    }
+
+    /**
+     * Adds the oversize fee, once for each oversize package, to a per package quote.
+     */
+    private function addOversizeFee($entities, &$subTotal, $lines): void
+    {
+        $fee = (int) Utils::numbersOnly($this->oversize_fee);
+        $fee *= $this->oversizePackageCount($entities);
+
+        if ($fee <= 0) {
+            return;
+        }
+
+        $subTotal += $fee;
+        $lines->push([
+            'details'          => 'Oversize Fee',
+            'amount'           => $fee,
+            'formatted_amount' => Utils::moneyFormat($fee, $this->currency),
+            'currency'         => $this->currency,
+            'code'             => 'OVERSIZE_FEE',
+        ]);
     }
 
     /**
@@ -816,6 +897,8 @@ class ServiceRate extends Model
                 'currency'         => $this->currency,
                 'code'             => 'BASE_FEE',
             ]);
+
+            $this->addOversizeFee($entities, $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {
@@ -1024,6 +1107,8 @@ class ServiceRate extends Model
                 'currency'         => $this->currency,
                 'code'             => 'BASE_FEE',
             ]);
+
+            $this->addOversizeFee($payload->entities->all(), $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {

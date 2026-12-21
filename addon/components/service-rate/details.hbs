@@ -151,6 +151,14 @@
                     </tbody>
                 </table>
             </div>
+
+            <div class="px-3 py-2 text-sm border-t border-gray-700">
+                <div class="font-semibold mb-1">{{t "service-rate.fields.package-limits-title"}}</div>
+                <div>{{t "service-rate.fields.oversize-dimensions"}}: {{if @resource.oversize_length (concat @resource.oversize_length " × " (if @resource.oversize_width @resource.oversize_width "-") " × " (if @resource.oversize_height @resource.oversize_height "-") " " @resource.oversize_dimensions_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.overweight"}}: {{if @resource.overweight (concat @resource.overweight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.max-weight"}}: {{if @resource.max_weight (concat @resource.max_weight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.oversize-fee"}}: {{format-currency (f-to-int @resource.oversize_fee) @resource.currency}}</div>
+            </div>
         </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}
         <ContentPanel @title="Multi-zone Distance" @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">

@@ -282,6 +282,29 @@
                     </table>
                 </div>
             </div>
+
+            <div class="px-2 py-3 border-t border-gray-700">
+                <h4 class="font-semibold mb-1">{{t "service-rate.fields.package-limits-title"}}</h4>
+                <p class="text-xs text-gray-400 mb-3">{{t "service-rate.fields.package-limits-text"}}</p>
+                <div class="grid grid-cols-4 gap-2 mb-3">
+                    <label class="text-xs">{{t "service-rate.fields.oversize-length"}}<Input @type="number" @value={{@resource.oversize_length}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
+                    <label class="text-xs">{{t "service-rate.fields.oversize-width"}}<Input @type="number" @value={{@resource.oversize_width}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
+                    <label class="text-xs">{{t "service-rate.fields.oversize-height"}}<Input @type="number" @value={{@resource.oversize_height}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
+                    <div class="text-xs">{{t "service-rate.fields.oversize-unit"}}
+                        <PowerSelect @options={{array "cm" "mm" "m" "in" "ft"}} @selected={{@resource.oversize_dimensions_unit}} @onChange={{fn (mut @resource.oversize_dimensions_unit)}} @triggerClass="form-select form-input form-input-sm" @disabled={{cannot-write @resource}} as |unit|>{{unit}}</PowerSelect>
+                    </div>
+                </div>
+                <div class="grid grid-cols-4 gap-2 mb-3">
+                    <label class="text-xs">{{t "service-rate.fields.overweight"}}<Input @type="number" @value={{@resource.overweight}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
+                    <label class="text-xs">{{t "service-rate.fields.max-weight"}}<Input @type="number" @value={{@resource.max_weight}} disabled={{cannot-write @resource}} class="form-input w-full" /></label>
+                    <div class="text-xs">{{t "service-rate.fields.weight-unit"}}
+                        <PowerSelect @options={{array "kg" "g" "lb" "oz"}} @selected={{@resource.weight_limit_unit}} @onChange={{fn (mut @resource.weight_limit_unit)}} @triggerClass="form-select form-input form-input-sm" @disabled={{cannot-write @resource}} as |unit|>{{unit}}</PowerSelect>
+                    </div>
+                    <div class="text-xs">{{t "service-rate.fields.oversize-fee"}}
+                        <MoneyInput class="w-full" @currency={{@resource.currency}} @value={{@resource.oversize_fee}} disabled={{cannot-write @resource}} />
+                    </div>
+                </div>
+            </div>
         </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}
         <ContentPanel @title="Multi-zone Distance" @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="px-0i">

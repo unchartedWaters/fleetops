@@ -58,3 +58,46 @@ test('a per package rate prices a preliminary quote from its bands', function ()
         ->and($subTotal)->toBe(2500)
         ->and($lines->pluck('details')->all())->toBe(['Base Fee', 'Service Fee']);
 });
+
+function fleetopsLimitedPerPackageRate(array $attributes = []): ServiceRate
+{
+    $rate = fleetopsPerPackageRate([['min' => 1, 'max' => null, 'unit' => 'waypoint', 'fee' => 1200]]);
+    $rate->fill(array_merge(['oversize_length' => 50, 'oversize_dimensions_unit' => 'cm', 'overweight' => 20, 'weight_limit_unit' => 'kg', 'oversize_fee' => 700], $attributes));
+
+    return $rate;
+}
+
+test('a rate without limits has no oversize packages', function () {
+    $rate = fleetopsPerPackageRate([['min' => 1, 'max' => null, 'unit' => 'waypoint', 'fee' => 1200]]);
+
+    expect($rate->oversizePackageCount([['length' => 999, 'dimensions_unit' => 'cm', 'weight' => 999, 'weight_unit' => 'kg']]))->toBe(0);
+});
+
+test('a package over the length or weight limit is oversize, converting units, and a missing size is within limits', function () {
+    $rate = fleetopsLimitedPerPackageRate();
+
+    expect($rate->oversizePackageCount([
+        ['length' => 24, 'dimensions_unit' => 'in'],  // 60.96 cm, over 50 cm
+        ['length' => 10, 'dimensions_unit' => 'in'],  // 25.4 cm
+        ['weight' => 30, 'weight_unit' => 'kg'],      // over 20 kg
+        ['weight' => 40, 'weight_unit' => 'lb'],      // 18.1 kg
+        [],                                           // no size given
+    ]))->toBe(2);
+});
+
+test('a per package quote adds the oversize fee for each oversize package', function () {
+    $rate = fleetopsLimitedPerPackageRate();
+
+    [$subTotal, $lines] = $rate->quoteFromPreliminaryData([['length' => 80, 'dimensions_unit' => 'cm'], ['weight' => 25, 'weight_unit' => 'kg'], ['length' => 10, 'dimensions_unit' => 'cm']], ['a']);
+
+    expect($subTotal)->toBe(1200 + 2 * 700)
+        ->and($lines->pluck('details')->all())->toContain('Oversize Fee');
+});
+
+test('a package over the maximum weight can not be accepted, whatever its unit', function () {
+    $rate = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
+
+    expect($rate->exceedsMaxWeight([['weight' => 49, 'weight_unit' => 'kg'], []]))->toBeFalse()
+        ->and($rate->exceedsMaxWeight([['weight' => 120, 'weight_unit' => 'lb']]))->toBeTrue()
+        ->and(fleetopsLimitedPerPackageRate()->exceedsMaxWeight([['weight' => 999, 'weight_unit' => 'kg']]))->toBeFalse();
+});

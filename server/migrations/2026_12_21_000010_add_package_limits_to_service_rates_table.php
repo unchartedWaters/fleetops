@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Optional package limits on a service rate: sizes and an overweight limit above which the oversize fee is charged for each package, and a maximum weight above which the order can't be accepted
+ * (used by the per package rate calculation method). An empty limit is not checked.
+ */
+return new class extends Migration {
+    public function up(): void
+    {
+        if (!Schema::hasTable('service_rates') || Schema::hasColumn('service_rates', 'oversize_fee')) {
+            return;
+        }
+
+        Schema::table('service_rates', function (Blueprint $table) {
+            $table->decimal('oversize_length', 10, 2)->nullable();
+            $table->decimal('oversize_width', 10, 2)->nullable();
+            $table->decimal('oversize_height', 10, 2)->nullable();
+            $table->string('oversize_dimensions_unit', 8)->nullable();
+            $table->decimal('overweight', 10, 2)->nullable();
+            $table->decimal('max_weight', 10, 2)->nullable();
+            $table->string('weight_limit_unit', 8)->nullable();
+            $table->integer('oversize_fee')->default(0)->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('service_rates', function (Blueprint $table) {
+            $table->dropColumn(['oversize_length', 'oversize_width', 'oversize_height', 'oversize_dimensions_unit', 'overweight', 'max_weight', 'weight_limit_unit', 'oversize_fee']);
+        });
+    }
+};
