@@ -777,12 +777,12 @@ contact:
     fields:
         contact-details: Contact Details
         upload-new-photo: Upload New Photo
-        service-rates: Service Rates
-        service-rates-help-text: Limit this customer to these service rates. Leave empty to allow every service rate.
-        service-rates-placeholder: All service rates
 
 customer:
     fields:
+        service-rates: Service Rates
+        service-rates-help-text: Limit this customer to these service rates. Leave empty to allow every service rate.
+        service-rates-placeholder: All service rates
         addresses: Addresses
         no-addresses: This customer has no saved addresses.
         primary-address: Primary

@@ -5,16 +5,15 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 use Fleetbase\Attributes\SkipAuthorizationCheck;
 use Fleetbase\FleetOps\Exports\ContactExport;
 use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
+use Fleetbase\FleetOps\Http\Controllers\Internal\v1\Concerns\ManagesCustomerServiceRates;
 use Fleetbase\FleetOps\Http\Resources\v1\Vendor as VendorResource;
 use Fleetbase\FleetOps\Imports\ContactImport;
 use Fleetbase\FleetOps\Mail\CustomerCredentialsMail;
 use Fleetbase\FleetOps\Models\Contact;
-use Fleetbase\FleetOps\Models\CustomerServiceRate;
 use Fleetbase\FleetOps\Models\Entity;
 use Fleetbase\FleetOps\Models\Issue;
 use Fleetbase\FleetOps\Models\Order;
 use Fleetbase\FleetOps\Models\PurchaseRate;
-use Fleetbase\FleetOps\Models\ServiceRate;
 use Fleetbase\FleetOps\Models\Vendor;
 use Fleetbase\FleetOps\Models\VendorPersonnel;
 use Fleetbase\FleetOps\Support\Utils;
@@ -31,6 +30,8 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ContactController extends FleetOpsController
 {
+    use ManagesCustomerServiceRates;
+
     /**
      * Permissions for methods AuthorizationGuard cannot map to a schema action (see FleetOpsController).
      *
@@ -142,41 +143,6 @@ class ContactController extends FleetOpsController
         return response()->json([
             'customerContact' => $contact,
         ]);
-    }
-
-    /**
-     * The service rates this customer is limited to; empty means every rate.
-     */
-    public function serviceRates(string $id)
-    {
-        $contact = Contact::where('company_uuid', session('company'))->where(fn ($q) => $q->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
-
-        return response()->json(['service_rates' => CustomerServiceRate::where('customer_uuid', $contact->uuid)->pluck('service_rate_uuid')]);
-    }
-
-    /**
-     * Replace the service rates this customer is limited to. An empty list lifts the limit.
-     */
-    public function updateServiceRates(Request $request, string $id)
-    {
-        $request->validate(['service_rates' => ['present', 'array'], 'service_rates.*' => ['string']]);
-
-        $company = session('company');
-        $contact = Contact::where('company_uuid', $company)->where(fn ($q) => $q->where('uuid', $id)->orWhere('public_id', $id))->firstOrFail();
-        $rates   = ServiceRate::where('company_uuid', $company)->where(fn ($q) => $q->whereIn('uuid', $request->input('service_rates'))->orWhereIn('public_id', $request->input('service_rates')))->pluck('uuid');
-
-        if ($rates->count() !== count(array_unique($request->input('service_rates')))) {
-            return response()->error('Unknown service rate.', 422);
-        }
-
-        DB::transaction(function () use ($contact, $rates, $company) {
-            CustomerServiceRate::where('customer_uuid', $contact->uuid)->forceDelete();
-            foreach ($rates as $rate) {
-                CustomerServiceRate::create(['company_uuid' => $company, 'customer_uuid' => $contact->uuid, 'service_rate_uuid' => $rate]);
-            }
-        });
-
-        return response()->json(['service_rates' => $rates->values()]);
     }
 
     #[SkipAuthorizationCheck]

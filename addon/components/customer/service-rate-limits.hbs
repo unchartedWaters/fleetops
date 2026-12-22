@@ -1,0 +1,16 @@
+<InputGroup @name={{t "customer.fields.service-rates"}} @helpText={{t "customer.fields.service-rates-help-text"}}>
+    <ModelSelectMultiple
+        @modelName="service-rate"
+        @selectedModel={{this.serviceRates}}
+        @optionLabel="service_name"
+        @placeholder={{t "customer.fields.service-rates-placeholder"}}
+        @triggerClass="form-select form-input w-full"
+        @infiniteScroll={{false}}
+        @renderInPlace={{true}}
+        @onChange={{perform this.setServiceRates}}
+        @disabled={{or (cannot-write @resource) this.setServiceRates.isRunning}}
+        as |model|
+    >
+        {{model.service_name}}
+    </ModelSelectMultiple>
+</InputGroup>
