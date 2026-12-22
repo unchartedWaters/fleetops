@@ -20,6 +20,7 @@ return new class extends Migration {
                 $table->string('customer_type')->nullable();
                 $table->uuid('service_rate_uuid');
                 $table->timestamps();
+                $table->softDeletes();
 
                 $table->unique(['customer_uuid', 'service_rate_uuid'], 'customer_service_rates_unique');
                 $table->index('service_rate_uuid');

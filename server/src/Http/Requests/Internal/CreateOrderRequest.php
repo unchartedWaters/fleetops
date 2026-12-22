@@ -26,6 +26,9 @@ class CreateOrderRequest extends FleetbaseRequest
         $podMethods = config('fleetops.pod_methods');
         $podMethods = is_array($podMethods) ? implode(',', $podMethods) : (string) $podMethods;
 
+        // The console sends the order under an `order` key; the controller validates that part.
+        $order = $this->input('order', $this->all());
+
         $validations = [
             'order_config_uuid'     => ['required'],
             'adhoc'                 => ['nullable', 'boolean'],
@@ -37,7 +40,7 @@ class CreateOrderRequest extends FleetbaseRequest
             'pod_method'            => ['nullable', 'in:' . $podMethods],
             'scheduled_at'          => ['nullable', 'date'],
             'driver'                => ['nullable', 'exists:drivers,uuid'],
-            'service_quote'         => ['nullable', 'exists:service_quotes,uuid', new ServiceQuoteAllowedForCustomer('uuid', $this->input('customer'))],
+            'service_quote'         => ['nullable', 'exists:service_quotes,uuid', new ServiceQuoteAllowedForCustomer('uuid', data_get($order, 'customer_uuid') ?? data_get($order, 'customer.uuid') ?? data_get($order, 'customer'))],
             'purchase_rate'         => ['nullable', 'exists:purchase_rates,uuid'],
             'facilitator'           => ['nullable', new ExistsInAny(['vendors', 'contacts', 'integrated_vendors'], ['uuid', 'provider'])],
             'customer'              => ['nullable', new ExistsInAny(['vendors', 'contacts'], 'uuid')],
