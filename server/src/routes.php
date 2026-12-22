@@ -1229,4 +1229,6 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');
         $router->delete('vendors/{id}/personnels/{contact}', 'VendorController@removeVendorPersonnel');
         $router->post('contacts/{id}/convert-to-vendor', 'ContactController@convertToVendor');
+        $router->get('contacts/{id}/service-rates', 'ContactController@serviceRates');
+        $router->put('contacts/{id}/service-rates', 'ContactController@updateServiceRates');
     });

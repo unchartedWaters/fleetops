@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Http\Requests\Internal;
 
+use Fleetbase\FleetOps\Rules\ServiceQuoteAllowedForCustomer;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\FleetbaseRequest;
 use Fleetbase\Rules\ExistsInAny;
@@ -36,7 +37,7 @@ class CreateOrderRequest extends FleetbaseRequest
             'pod_method'            => ['nullable', 'in:' . $podMethods],
             'scheduled_at'          => ['nullable', 'date'],
             'driver'                => ['nullable', 'exists:drivers,uuid'],
-            'service_quote'         => ['nullable', 'exists:service_quotes,uuid'],
+            'service_quote'         => ['nullable', 'exists:service_quotes,uuid', new ServiceQuoteAllowedForCustomer('uuid', $this->input('customer'))],
             'purchase_rate'         => ['nullable', 'exists:purchase_rates,uuid'],
             'facilitator'           => ['nullable', new ExistsInAny(['vendors', 'contacts', 'integrated_vendors'], ['uuid', 'provider'])],
             'customer'              => ['nullable', new ExistsInAny(['vendors', 'contacts'], 'uuid')],

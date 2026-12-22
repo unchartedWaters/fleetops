@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { tracked } from '@glimmer/tracking';
 import { task } from 'ember-concurrency';
 
 export default class ContactFormComponent extends Component {
@@ -8,6 +9,36 @@ export default class ContactFormComponent extends Component {
     @service fetch;
     @service notifications;
     @service currentUser;
+    @service store;
+
+    // The service rates this customer is limited to; empty means every rate.
+    @tracked serviceRates = [];
+
+    constructor() {
+        super(...arguments);
+        if (this.args.resource?.id && !this.args.resource.isNew) {
+            this.loadServiceRates.perform();
+        }
+    }
+
+    @task *loadServiceRates() {
+        try {
+            const { service_rates: uuids } = yield this.fetch.get(`contacts/${this.args.resource.id}/service-rates`);
+            const all = yield this.store.query('service-rate', {});
+            this.serviceRates = all.filter((rate) => uuids.includes(rate.id));
+        } catch (err) {
+            this.notifications.serverError(err);
+        }
+    }
+
+    @task *setServiceRates(rates) {
+        try {
+            yield this.fetch.put(`contacts/${this.args.resource.id}/service-rates`, { service_rates: rates.map((rate) => rate.id) });
+            this.serviceRates = rates;
+        } catch (err) {
+            this.notifications.serverError(err);
+        }
+    }
 
     @action selectPlace(place) {
         if (!place) return;

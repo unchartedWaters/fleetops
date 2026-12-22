@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Http\Requests;
 
+use Fleetbase\FleetOps\Rules\ServiceQuoteAllowedForCustomer;
 use Fleetbase\FleetOps\Rules\CustomerIdOrDetails;
 use Fleetbase\FleetOps\Support\Utils;
 use Fleetbase\Http\Requests\FleetbaseRequest;
@@ -35,7 +36,7 @@ class CreateOrderRequest extends FleetbaseRequest
             'pod_method'            => ['nullable', 'in:' . $podMethods],
             'scheduled_at'          => ['nullable', 'date'],
             'driver'                => ['nullable', 'exists:drivers,public_id'],
-            'service_quote'         => ['nullable', 'exists:service_quotes,public_id'],
+            'service_quote'         => ['nullable', 'exists:service_quotes,public_id', new ServiceQuoteAllowedForCustomer('public_id', $this->input('customer'))],
             'purchase_rate'         => ['nullable', 'exists:purchase_rates,public_id'],
             'facilitator'           => ['nullable', new ExistsInAny(['vendors', 'contacts', 'integrated_vendors'], ['public_id', 'provider'])],
             'customer'              => ['nullable', new CustomerIdOrDetails(['vendors', 'contacts'], 'public_id')],
