@@ -780,9 +780,14 @@ contact:
 
 customer:
     fields:
-        service-rates: Service Rates
-        service-rates-help-text: Limit this customer to these service rates. Leave empty to allow every service rate.
-        service-rates-placeholder: All service rates
+        service-rates: Allowed Service Rates
+        service-rates-help-text: Allow-list. Only the service rates listed here can be offered to this customer. Leave the list empty and every service rate is available. The first rate is this customer's default and is preselected on new orders; use the arrows to reorder.
+        service-rates-all: All service rates are available. Pick one to start an allow-list
+        service-rates-add: Add an allowed service rate
+        service-rates-default: Default
+        service-rates-move-up: Move up
+        service-rates-move-down: Move down
+        service-rates-remove: Remove from the allow-list
         addresses: Addresses
         no-addresses: This customer has no saved addresses.
         primary-address: Primary

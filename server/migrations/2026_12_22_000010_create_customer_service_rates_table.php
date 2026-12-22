@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * The service rates a customer may use. A customer with no rows here may use every
- * service rate, as before; a customer with rows may use only those rates.
+ * service rate, as before; a customer with rows may use only those rates, and the one at
+ * position 0 is the customer's default.
  */
 return new class extends Migration {
     public function up(): void
@@ -19,6 +20,7 @@ return new class extends Migration {
                 $table->uuid('customer_uuid');
                 $table->string('customer_type')->nullable();
                 $table->uuid('service_rate_uuid');
+                $table->unsignedSmallInteger('position')->default(0);
                 $table->timestamps();
                 $table->softDeletes();
 

@@ -60,6 +60,17 @@ class ServiceRateController extends FleetOpsController
     }
 
     /**
+     * The service rate to preselect for a customer: the first of its allow-list, or none.
+     */
+    public function defaultForCustomer(Request $request)
+    {
+        $uuid = ServiceRate::defaultUuidFor($request->input('customer'));
+        $rate = $uuid ? ServiceRate::where('company_uuid', $request->session()->get('company'))->where('uuid', $uuid)->first() : null;
+
+        return response()->json(['service_rate' => $rate?->uuid]);
+    }
+
+    /**
      * Parse semicolon-delimited latitude,longitude coordinate pairs.
      */
     protected function parseRouteCoordinates(string $coordinates): ?Collection

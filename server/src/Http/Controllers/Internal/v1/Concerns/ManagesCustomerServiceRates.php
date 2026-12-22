@@ -17,7 +17,7 @@ trait ManagesCustomerServiceRates
     {
         $customer = $this->findCustomerForServiceRates($id);
 
-        return response()->json(['service_rates' => CustomerServiceRate::where('customer_uuid', $customer->uuid)->pluck('service_rate_uuid')]);
+        return response()->json(['service_rates' => CustomerServiceRate::where('customer_uuid', $customer->uuid)->orderBy('position')->pluck('service_rate_uuid')]);
     }
 
     public function updateServiceRates(Request $request, string $id)
@@ -26,17 +26,20 @@ trait ManagesCustomerServiceRates
 
         $company  = session('company');
         $customer = $this->findCustomerForServiceRates($id);
-        $wanted   = array_unique($request->input('service_rates'));
-        $rates    = ServiceRate::where('company_uuid', $company)->where(fn ($q) => $q->whereIn('uuid', $wanted)->orWhereIn('public_id', $wanted))->pluck('uuid');
+        $wanted   = array_values(array_unique($request->input('service_rates')));
+        $found    = ServiceRate::where('company_uuid', $company)->where(fn ($q) => $q->whereIn('uuid', $wanted)->orWhereIn('public_id', $wanted))->get(['uuid', 'public_id']);
 
-        if ($rates->count() !== count($wanted)) {
+        // Keep the order the caller sent: the first rate is the customer's default.
+        $rates = collect($wanted)->map(fn ($id) => $found->first(fn ($rate) => $rate->uuid === $id || $rate->public_id === $id)?->uuid);
+
+        if ($rates->contains(null)) {
             return response()->error('Unknown service rate.', 422);
         }
 
         DB::transaction(function () use ($customer, $rates, $company) {
             CustomerServiceRate::where('customer_uuid', $customer->uuid)->forceDelete();
-            foreach ($rates as $rate) {
-                CustomerServiceRate::create(['company_uuid' => $company, 'customer_uuid' => $customer->uuid, 'service_rate_uuid' => $rate]);
+            foreach ($rates->values() as $position => $rate) {
+                CustomerServiceRate::create(['company_uuid' => $company, 'customer_uuid' => $customer->uuid, 'service_rate_uuid' => $rate, 'position' => $position]);
             }
         });
 

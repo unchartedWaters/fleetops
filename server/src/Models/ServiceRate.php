@@ -128,12 +128,27 @@ class ServiceRate extends Model
             return $query;
         }
 
-        $uuid = Contact::where('public_id', $customer)->value('uuid') ?? Vendor::where('public_id', $customer)->value('uuid') ?? $customer;
-        $rows = CustomerServiceRate::where('customer_uuid', $uuid);
+        $rows = CustomerServiceRate::where('customer_uuid', static::customerUuid($customer));
 
         return $query->where(function ($q) use ($rows) {
             $q->whereIn('service_rates.uuid', (clone $rows)->select('service_rate_uuid'))->orWhereNotExists($rows->toBase());
         });
+    }
+
+    /** A contact or vendor's uuid, from its uuid or public id. */
+    public static function customerUuid(string $customer): string
+    {
+        return Contact::where('public_id', $customer)->value('uuid') ?? Vendor::where('public_id', $customer)->value('uuid') ?? $customer;
+    }
+
+    /** The uuid of the customer's default service rate: the first of its allow-list, if it has one. */
+    public static function defaultUuidFor(mixed $customer): ?string
+    {
+        if (!is_string($customer) || $customer === '') {
+            return null;
+        }
+
+        return CustomerServiceRate::where('customer_uuid', static::customerUuid($customer))->orderBy('position')->value('service_rate_uuid');
     }
 
     public function parcelFees(): HasMany

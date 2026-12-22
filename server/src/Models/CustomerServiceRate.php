@@ -15,7 +15,7 @@ class CustomerServiceRate extends Model
 
     protected $table = 'customer_service_rates';
 
-    protected $fillable = ['company_uuid', 'customer_uuid', 'customer_type', 'service_rate_uuid'];
+    protected $fillable = ['company_uuid', 'customer_uuid', 'customer_type', 'service_rate_uuid', 'position'];
 
     protected $searchableColumns = [];
 

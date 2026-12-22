@@ -1,10 +1,12 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
+import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 
 /**
- * The service rates a customer (a contact or a vendor) is limited to; empty means every rate.
+ * The service rates a customer (a contact or a vendor) is limited to: an allow-list. Empty means
+ * every rate is available. The first rate is the customer's default, preselected on new orders.
  * Args: @resource the contact or vendor, @path the API collection, "contacts" or "vendors".
  */
 export default class CustomerServiceRateLimitsComponent extends Component {
@@ -13,6 +15,8 @@ export default class CustomerServiceRateLimitsComponent extends Component {
     @service notifications;
 
     @tracked serviceRates = [];
+    // Holds the picker's choice until it is saved, so the picker can be cleared again.
+    @tracked picked = null;
 
     constructor() {
         super(...arguments);
@@ -29,12 +33,34 @@ export default class CustomerServiceRateLimitsComponent extends Component {
         }
     }
 
-    @task *setServiceRates(rates) {
+    @task *saveServiceRates(rates) {
         try {
             yield this.fetch.put(`${this.args.path}/${this.args.resource.id}/service-rates`, { service_rates: rates.map((rate) => rate.id) });
             this.serviceRates = rates;
         } catch (err) {
             this.notifications.serverError(err);
+        } finally {
+            this.picked = null;
         }
+    }
+
+    @action addServiceRate(rate) {
+        if (!rate) return;
+        this.picked = rate;
+        const listed = this.serviceRates.some((item) => item.id === rate.id);
+        this.saveServiceRates.perform(listed ? this.serviceRates : [...this.serviceRates, rate]);
+    }
+
+    @action removeServiceRate(rate) {
+        this.saveServiceRates.perform(this.serviceRates.filter((item) => item.id !== rate.id));
+    }
+
+    @action moveServiceRate(rate, offset) {
+        const rates = [...this.serviceRates];
+        const from = rates.indexOf(rate);
+        const to = from + offset;
+        if (to < 0 || to >= rates.length) return;
+        rates.splice(to, 0, rates.splice(from, 1)[0]);
+        this.saveServiceRates.perform(rates);
     }
 }

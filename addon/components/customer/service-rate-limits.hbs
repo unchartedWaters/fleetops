@@ -1,16 +1,35 @@
 <InputGroup @name={{t "customer.fields.service-rates"}} @helpText={{t "customer.fields.service-rates-help-text"}}>
-    <ModelSelectMultiple
+    <ModelSelect
         @modelName="service-rate"
-        @selectedModel={{this.serviceRates}}
+        @selectedModel={{this.picked}}
         @optionLabel="service_name"
-        @placeholder={{t "customer.fields.service-rates-placeholder"}}
+        @placeholder={{if this.serviceRates.length (t "customer.fields.service-rates-add") (t "customer.fields.service-rates-all")}}
         @triggerClass="form-select form-input w-full"
         @infiniteScroll={{false}}
         @renderInPlace={{true}}
-        @onChange={{perform this.setServiceRates}}
-        @disabled={{or (cannot-write @resource) this.setServiceRates.isRunning}}
+        @onChange={{this.addServiceRate}}
+        @disabled={{or (cannot-write @resource) this.saveServiceRates.isRunning}}
         as |model|
     >
         {{model.service_name}}
-    </ModelSelectMultiple>
+    </ModelSelect>
 </InputGroup>
+{{#if this.serviceRates.length}}
+    <ol class="mt-2 space-y-1 text-xs">
+        {{#each this.serviceRates as |rate index|}}
+            <li class="flex items-center justify-between rounded border border-gray-700 px-2 py-1" data-test-allowed-service-rate>
+                <span>
+                    {{rate.service_name}}
+                    {{#if (eq index 0)}}
+                        <span class="ml-1 rounded bg-blue-600 px-1 py-0.5 text-white">{{t "customer.fields.service-rates-default"}}</span>
+                    {{/if}}
+                </span>
+                <span class="flex items-center space-x-1">
+                    <Button @size="xs" @icon="arrow-up" @disabled={{eq index 0}} @onClick={{fn this.moveServiceRate rate -1}} aria-label={{t "customer.fields.service-rates-move-up"}} />
+                    <Button @size="xs" @icon="arrow-down" @disabled={{eq index (sub this.serviceRates.length 1)}} @onClick={{fn this.moveServiceRate rate 1}} aria-label={{t "customer.fields.service-rates-move-down"}} />
+                    <Button @size="xs" @icon="times" @type="danger" @onClick={{fn this.removeServiceRate rate}} aria-label={{t "customer.fields.service-rates-remove"}} />
+                </span>
+            </li>
+        {{/each}}
+    </ol>
+{{/if}}

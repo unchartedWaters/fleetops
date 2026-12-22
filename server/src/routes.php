@@ -781,6 +781,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                             'service-rates',
                             function ($router, $controller) {
                                 $router->get('for-route', $controller('getServicesForRoute'));
+                                $router->get('default-for-customer', $controller('defaultForCustomer'));
                                 $router->match(['get', 'post'], 'export', $controller('export'));
                             }
                         );
