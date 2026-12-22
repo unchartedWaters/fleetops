@@ -112,6 +112,7 @@ menu:
     push-apps: Push Apps
     routing: Routing
     dispatch: Dispatch
+    order-limits: Order Limits
     map: Map
     custom-fields: Custom Fields
     order-board: Order Board
@@ -3891,6 +3892,15 @@ settings:
         delete: Remove push app
         delete-title: 'Remove {name}?'
         delete-body: '{count, plural, =0 {Its settings are deleted.} one {Its settings are deleted, and its # device stops getting pushes until the app registers again with another key.} other {Its settings are deleted, and its # devices stop getting pushes until the app registers again with another key.}}'
+    order-limits:
+        title: Fleet-Ops Order Limits
+        saved: Order limits saved.
+        max-weight-title: Maximum package weight
+        intro: Packages over this weight are left out of an order, and an order of only such packages is refused. This applies to orders without a quoted service rate; a service rate's own maximum weight takes its place when it has one.
+        max-weight: Maximum weight per package
+        max-weight-help-text: Leave empty for no limit.
+        no-limit: No limit
+        unit: Unit
     dispatch:
         title: Fleet-Ops Dispatch
         adhoc-orders: Adhoc dispatch defaults

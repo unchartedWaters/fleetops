@@ -1,0 +1,29 @@
+<Layout::Section::Header @title={{t "settings.order-limits.title"}}>
+    <Button
+        @type="primary"
+        @size="sm"
+        @icon="save"
+        @text={{t "common.save-changes"}}
+        @onClick={{perform this.saveSettings}}
+        @disabled={{or this.saveSettings.isRunning this.invalid (cannot "fleet-ops update order-config")}}
+        @isLoading={{or this.saveSettings.isRunning this.getSettings.isRunning}}
+    />
+</Layout::Section::Header>
+
+<Layout::Section::Body class="overflow-y-scroll-i h-full">
+    <div class="container mx-auto h-screen">
+        <div class="oc-page max-w-3xl my-10 mx-auto space-y-6">
+            <ContentPanel @title={{t "settings.order-limits.max-weight-title"}} @open={{true}} @wrapperClass="bordered-classic">
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">{{t "settings.order-limits.intro"}}</p>
+                <div class="grid grid-cols-2 gap-x-6">
+                    <InputGroup @name={{t "settings.order-limits.max-weight"}} @helpText={{t "settings.order-limits.max-weight-help-text"}}>
+                        <Input @type="number" @value={{this.maxWeight}} class="form-input" min="0" step="any" placeholder={{t "settings.order-limits.no-limit"}} aria-invalid={{if this.invalid "true" "false"}} data-test-max-order-weight />
+                    </InputGroup>
+                    <InputGroup @name={{t "settings.order-limits.unit"}}>
+                        <Select @value={{this.unit}} @options={{this.units}} @onSelect={{fn (mut this.unit)}} class="w-full" data-test-max-order-weight-unit />
+                    </InputGroup>
+                </div>
+            </ContentPanel>
+        </div>
+    </div>
+</Layout::Section::Body>

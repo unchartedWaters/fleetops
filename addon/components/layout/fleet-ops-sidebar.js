@@ -256,6 +256,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             this.createItem('menu.push-apps', 'mobile-screen', 'settings.push-apps', 'fleet-ops view notification-settings', 'fleet-ops see notification-settings'),
             this.createItem('menu.routing', 'route', 'settings.routing', 'fleet-ops view routing-settings', 'fleet-ops see routing-settings'),
             this.createItem('menu.dispatch', 'paper-plane', 'settings.dispatch', 'fleet-ops view routing-settings', 'fleet-ops see routing-settings'),
+            this.createItem('menu.order-limits', 'box', 'settings.order-limits', 'fleet-ops view order-config', 'fleet-ops see order-config'),
             this.createItem('menu.orchestrator', 'circle-nodes', 'settings.orchestrator', 'fleet-ops view routing-settings', 'fleet-ops see routing-settings'),
             this.createItem('menu.scheduling', 'calendar-days', 'settings.scheduling', 'fleet-ops view scheduling-settings', 'fleet-ops see scheduling-settings'),
             this.createItem(
@@ -469,6 +470,7 @@ export default class LayoutFleetOpsSidebarComponent extends Component {
             'settings.push-apps': 4,
             'settings.routing': 5,
             'settings.dispatch': 6,
+            'settings.order-limits': 6,
             'settings.orchestrator': 7,
             'settings.scheduling': 8,
             'settings.tracking-page': 9,
