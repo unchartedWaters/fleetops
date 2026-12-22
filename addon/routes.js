@@ -340,6 +340,7 @@ export default buildRoutes(function () {
         this.route('avatars');
         this.route('routing');
         this.route('dispatch');
+        this.route('order-limits');
         this.route('map');
         this.route('orchestrator');
         this.route('scheduling');

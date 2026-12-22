@@ -139,6 +139,16 @@ class OrderController extends FleetOpsController
                 function ($request, &$input) {
                     $serviceQuote = ServiceQuote::resolveFromRequest($request);
 
+                    // a package over a maximum weight or size refuses the whole order
+                    if (is_array(data_get($input, 'payload.entities')) && ($overMax = \Fleetbase\FleetOps\Support\MaxOrderWeight::message(data_get($input, 'payload.entities'), $serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null))) {
+                        return response()->error($overMax);
+                    }
+
+                    // a per package rate supports one drop-off
+                    if ($serviceQuote instanceof ServiceQuote && $serviceQuote->serviceRate?->hasTooManyStops(\count(array_filter([$request->input('order.payload.pickup'), $request->input('order.payload.dropoff')])) + \count((array) $request->input('order.payload.waypoints', [])))) {
+                        return response()->error('This service supports one drop-off.');
+                    }
+
                     $this->normalizeCustomerType($input);
                     $this->refuseOtherCompanysAssignments($input);
 

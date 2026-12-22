@@ -123,33 +123,41 @@
                 </table>
             </div>
         </ContentPanel>
-    {{else if (eq @resource.rate_calculation_method "quantity_tiered")}}
-        <ContentPanel @title={{t "service-rate.fields.quantity-tiered-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
+    {{else if (eq @resource.rate_calculation_method "per_package")}}
+        <ContentPanel @title={{t "service-rate.fields.per-package-title"}} @open={{true}} @wrapperClass="bordered-top" @panelBodyWrapperClass="p-0i">
             <div class="next-table-wrapper h-auto table-fluid rounded-none overflow-x-auto">
                 <table class="table table-fixed w-full">
                     <thead>
                         <tr>
-                            <th>{{t "service-rate.fields.min-drop"}}</th>
-                            <th>{{t "service-rate.fields.max-drop"}}</th>
-                            <th>{{t "service-rate.fields.charged-as"}}</th>
-                            <th>{{t "service-rate.fields.fee"}}</th>
+                            <th>{{t "service-rate.fields.per-package-from"}}</th>
+                            <th>{{t "service-rate.fields.per-package-quantity"}}</th>
+                            <th>{{t "service-rate.fields.per-package-fee"}}</th>
                         </tr>
                     </thead>
                     <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>{{@resource.base_quantity}}</td>
+                            <td>{{format-currency (f-to-int @resource.base_fee) @resource.currency}} ({{t "service-rate.fields.per-package-base-fee"}})</td>
+                        </tr>
                         {{#each @resource.rateFees as |rateFee|}}
                             <tr>
-                                <td>{{n-a rateFee.min}}</td>
-                                <td>{{n-a rateFee.max}}</td>
-                                <td>{{if (eq rateFee.unit "per_waypoint") "Each drop-off" "Band price"}}</td>
+                                <td>{{rateFee.min}}</td>
+                                <td>{{if rateFee.max (add (sub rateFee.max rateFee.min) 1) (t "service-rate.fields.no-limit")}}</td>
                                 <td>{{format-currency (f-to-int rateFee.fee) @resource.currency}}</td>
-                            </tr>
-                        {{else}}
-                            <tr>
-                                <td colspan="4" class="text-center text-gray-500 italic">No quantity tiers defined</td>
                             </tr>
                         {{/each}}
                     </tbody>
                 </table>
+            </div>
+
+            <div class="px-3 py-2 text-sm border-t border-gray-700">
+                <div class="font-semibold mb-1">{{t "service-rate.fields.package-limits-title"}}</div>
+                <div>{{t "service-rate.fields.oversize-dimensions"}}: {{if @resource.oversize_length (concat @resource.oversize_length " × " (if @resource.oversize_width @resource.oversize_width "-") " × " (if @resource.oversize_height @resource.oversize_height "-") " " @resource.oversize_dimensions_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.overweight"}}: {{if @resource.overweight (concat @resource.overweight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.max-weight"}}: {{if @resource.max_weight (concat @resource.max_weight " " @resource.weight_limit_unit) (t "service-rate.fields.no-limit")}}</div>
+                <div>{{t "service-rate.fields.oversize-fee"}}: {{format-currency (f-to-int @resource.oversize_fee) @resource.currency}}</div>
+                <div>{{t "service-rate.fields.overweight-fee"}}: {{format-currency (f-to-int @resource.overweight_fee) @resource.currency}}</div>
             </div>
         </ContentPanel>
     {{else if @resource.isMultiZoneDistance}}

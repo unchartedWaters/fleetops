@@ -14,6 +14,8 @@ use Fleetbase\Traits\SendsWebhooks;
 use Fleetbase\Traits\TracksApiCredential;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use PhpUnitsOfMeasure\PhysicalQuantity\Length;
+use PhpUnitsOfMeasure\PhysicalQuantity\Mass;
 
 class ServiceRate extends Model
 {
@@ -60,9 +62,19 @@ class ServiceRate extends Model
         'per_meter_flat_rate_fee',
         'per_meter_unit',
         'base_fee',
+        'base_quantity',
         'algorithm',
         'max_distance_unit',
         'max_distance',
+        'oversize_length',
+        'oversize_width',
+        'oversize_height',
+        'oversize_dimensions_unit',
+        'overweight',
+        'max_weight',
+        'weight_limit_unit',
+        'oversize_fee',
+        'overweight_fee',
         'rate_calculation_method',
         'has_cod_fee',
         'cod_calculation_method',
@@ -88,6 +100,8 @@ class ServiceRate extends Model
         'base_fee'                => Money::class,
         'per_meter_flat_rate_fee' => Money::class,
         'cod_flat_fee'            => Money::class,
+        'oversize_fee'            => Money::class,
+        'overweight_fee'          => Money::class,
         'peak_hours_flat_fee'     => Money::class,
     ];
 
@@ -215,38 +229,155 @@ class ServiceRate extends Model
     }
 
     /**
-     * Check if the rate calculation method is "quantity_tiered".
+     * Check if the rate calculation method is "per_package".
      */
-    public function isQuantityTiered(): bool
+    public function isPerPackage(): bool
     {
-        return $this->rate_calculation_method === 'quantity_tiered';
+        return $this->rate_calculation_method === 'per_package';
     }
 
     /**
-     * The price for a quantity of drop-offs from this rate's bands (service rate fees).
-     *
-     * A band with the unit "waypoint" (the same as a per drop-off band) is the whole price while the quantity is
-     * in it. A band with the unit "per_waypoint" adds its fee for each drop-off in the band to the price
-     * reached at the end of the bands before it. A quantity above every band stays at the last band's price.
+     * The price of the packages after the ones the base fee includes (`base_quantity`), from this rate's later tiers
+     * (service rate fees, in order). Each tier charges its fee for every package in it, for as many packages as its
+     * quantity (max - min + 1; no max is open-ended). Packages beyond the last tier cost nothing more.
      */
-    public function quantityTierTotal(int $quantity): int
+    public function perPackageTotal(int $count): int
     {
-        $total = 0;
+        $remaining = max(0, $count - max(1, (int) $this->base_quantity));
+        $total     = 0;
 
-        foreach ($this->rateFees->sortBy('min') as $band) {
-            if ($quantity < $band->min) {
+        foreach ($this->rateFees->sortBy('min') as $tier) {
+            if ($remaining <= 0) {
                 break;
             }
 
-            if ($band->unit === 'per_waypoint') {
-                $upper = $band->max === null ? $quantity : min($quantity, $band->max);
-                $total += Utils::numbersOnly($band->fee) * ($upper - $band->min + 1);
-            } else {
-                $total = Utils::numbersOnly($band->fee);
-            }
+            $quantity = $tier->max ? max(1, $tier->max - $tier->min + 1) : $remaining;
+            $used     = min($remaining, $quantity);
+            $total += Utils::numbersOnly($tier->fee) * $used;
+            $remaining -= $used;
         }
 
         return $total;
+    }
+
+    /**
+     * A per package rate supports one drop-off: a pickup and one drop-off make two stops.
+     */
+    public function hasTooManyStops(int $stops): bool
+    {
+        return $this->isPerPackage() && $stops > 2;
+    }
+
+    /**
+     * How many of the entities are over a size limit (length, width or height). A limit left empty is not
+     * checked, and a package missing a size is within the limit for that size.
+     */
+    public function oversizePackageCount($entities): int
+    {
+        return collect($entities)->filter(fn ($entity) => collect(['length', 'width', 'height'])->contains(
+            fn ($size) => $this->isOverLimit($entity, $this->{'oversize_' . $size}, $size, 'dimensions_unit', $this->oversize_dimensions_unit, Length::class, 'cm')
+        ))->count();
+    }
+
+    /**
+     * How many of the entities are heavier than the overweight limit.
+     */
+    public function overweightPackageCount($entities): int
+    {
+        return collect($entities)->filter(fn ($entity) => $this->isOverLimit($entity, $this->overweight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'))->count();
+    }
+
+    /**
+     * The packages over this rate's maximum weight, each with its position in the order (from 1), weight and reason.
+     */
+    public function overMaxWeightPackages($entities): array
+    {
+        $unit = $this->weight_limit_unit ?: 'g';
+
+        return collect($entities)->values()
+            ->map(fn ($entity, $i) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g') ? [
+                'package' => $i + 1,
+                'weight'  => data_get($entity, 'weight') . ' ' . (data_get($entity, 'weight_unit') ?: 'g'),
+                'reason'  => 'over the ' . (float) $this->max_weight . ' ' . $unit . ' maximum weight',
+            ] : null)
+            ->filter()->values()->all();
+    }
+
+    /**
+     * Why an order with a package over the maximum weight can not be accepted, naming the first such package; null when none is.
+     */
+    public function overMaxWeightMessage($entities): ?string
+    {
+        $package = $this->overMaxWeightPackages($entities)[0] ?? null;
+
+        return $package ? sprintf('Package %d (%s) is %s, so the order can not be accepted.', $package['package'], $package['weight'], $package['reason']) : null;
+    }
+
+    /**
+     * The per package lines of a quote: the band price for the packages, then the oversize and overweight
+     * fees. The base fee line is added before this.
+     */
+    private function addPerPackageLines($entities, &$subTotal, $lines): void
+    {
+        $entities = collect($entities)->all();
+        $tierFee  = $this->perPackageTotal(count($entities));
+
+        if ($tierFee > 0) {
+            $subTotal += $tierFee;
+            $lines->push([
+                'raw_amount'       => $tierFee,
+                'details'          => 'Additional Packages',
+                'amount'           => $tierFee,
+                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => 'BASE_FEE',
+            ]);
+        }
+
+        $this->addOversizeFee($entities, $subTotal, $lines);
+    }
+
+    private function isOverLimit($entity, $max, string $size, string $unit, ?string $limitUnit, string $quantity, string $base): bool
+    {
+        $max   = (float) $max;
+        $value = (float) data_get($entity, $size);
+
+        if ($max <= 0 || $value <= 0) {
+            return false;
+        }
+
+        try {
+            return (new $quantity($value, data_get($entity, $unit) ?: $base))->toUnit($base) > (new $quantity($max, $limitUnit ?: $base))->toUnit($base);
+        } catch (\Throwable $e) {
+            return false; // an unknown unit can't be compared
+        }
+    }
+
+    /**
+     * Adds the oversize and overweight fees, each once for every package that is over its limit, to a per
+     * package quote. A package over both limits is charged both.
+     */
+    private function addOversizeFee($entities, &$subTotal, $lines): void
+    {
+        $charges = [
+            ['Oversize Fee', 'OVERSIZE_FEE', (int) Utils::numbersOnly($this->oversize_fee) * $this->oversizePackageCount($entities)],
+            ['Overweight Fee', 'OVERWEIGHT_FEE', (int) Utils::numbersOnly($this->overweight_fee) * $this->overweightPackageCount($entities)],
+        ];
+
+        foreach ($charges as [$details, $code, $fee]) {
+            if ($fee <= 0) {
+                continue;
+            }
+
+            $subTotal += $fee;
+            $lines->push([
+                'details'          => $details,
+                'amount'           => $fee,
+                'formatted_amount' => Utils::moneyFormat($fee, $this->currency),
+                'currency'         => $this->currency,
+                'code'             => $code,
+            ]);
+        }
     }
 
     /**
@@ -804,18 +935,8 @@ class ServiceRate extends Model
             }
         }
 
-        if ($this->isQuantityTiered()) {
-            $tierFee = $this->quantityTierTotal(count($waypoints));
-            $subTotal += $tierFee;
-
-            $lines->push([
-                'raw_amount'       => $tierFee,
-                'details'          => 'Service Fee',
-                'amount'           => $tierFee,
-                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
-                'currency'         => $this->currency,
-                'code'             => 'BASE_FEE',
-            ]);
+        if ($this->isPerPackage()) {
+            $this->addPerPackageLines($entities, $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {
@@ -1013,17 +1134,8 @@ class ServiceRate extends Model
             }
         }
 
-        if ($this->isQuantityTiered()) {
-            $tierFee = $this->quantityTierTotal(count($waypoints));
-            $subTotal += $tierFee;
-
-            $lines->push([
-                'details'          => 'Service Fee',
-                'amount'           => $tierFee,
-                'formatted_amount' => Utils::moneyFormat($tierFee, $this->currency),
-                'currency'         => $this->currency,
-                'code'             => 'BASE_FEE',
-            ]);
+        if ($this->isPerPackage()) {
+            $this->addPerPackageLines($payload->entities->all(), $subTotal, $lines);
         }
 
         if ($this->isPerMeter()) {

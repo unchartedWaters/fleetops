@@ -112,6 +112,7 @@ menu:
     push-apps: Push Apps
     routing: Routing
     dispatch: Dispatch
+    order-limits: Order Limits
     map: Map
     custom-fields: Custom Fields
     order-board: Order Board
@@ -1882,10 +1883,30 @@ service-rate:
     fields:
         charged-as: Charged as
         details: Service Rate Details
-        quantity-tiered-example-text: >-
-            For example: 1-3 drop-offs for one price of $12, then $4 for each drop-off from the 4th on. A band that charges one price replaces the earlier bands' price; a band that charges for each drop-off adds to it. This will be added to the sum of the base fee.
-        quantity-tiered-text: This option prices an order by its number of drop-offs, in bands.
-        quantity-tiered-title: Quantity Tiered Options
+        no-limit: No limit
+        oversize-dimensions: Oversize above (length × width × height)
+        oversize-fee: Oversize fee per package
+        oversize-height: Oversize height
+        oversize-length: Oversize length
+        oversize-unit: Size unit
+        oversize-width: Oversize width
+        overweight: Overweight above
+        overweight-fee: Overweight fee per package
+        max-weight: Maximum weight (not accepted above)
+        package-limits-title: Package limits
+        package-limits-text: Optional. A package over a size limit adds the oversize fee, and one over the overweight limit adds the overweight fee, each once per package. A package over the maximum weight can not be accepted. Leave a limit empty for none.
+        weight-limit-unit: Weight unit
+        per-package-example-text: >-
+            For example: a $12 base fee includes 3 packages, then $4 for each package from the 4th on. Give a tier a quantity to charge its fee only for that many packages, then add another tier for the packages after it. This will be added to the base fee.
+        per-package-text: The base fee is the first tier and includes a number of packages. Each later tier charges its fee for every package in it.
+        per-package-add-button: Add tier
+        per-package-base-fee: base fee
+        per-package-base-quantity: Packages included in the base fee
+        per-package-fee: Fee for each package
+        per-package-from: From package
+        per-package-open: No limit
+        per-package-quantity: Packages in tier (optional)
+        per-package-title: Per Package Options
         terms: Terms
         add-drop-off-button: Add drop-off range
         additional-fee: Additional Fee
@@ -3871,6 +3892,20 @@ settings:
         delete: Remove push app
         delete-title: 'Remove {name}?'
         delete-body: '{count, plural, =0 {Its settings are deleted.} one {Its settings are deleted, and its # device stops getting pushes until the app registers again with another key.} other {Its settings are deleted, and its # devices stop getting pushes until the app registers again with another key.}}'
+    order-limits:
+        title: Fleet-Ops Order Limits
+        saved: Order limits saved.
+        max-weight-title: Maximum package weight
+        intro: An order with a package over this weight is refused. This applies to orders without a quoted service rate; a service rate's own maximum weight takes its place when it has one.
+        max-weight: Maximum weight per package
+        max-weight-help-text: Leave empty for no limit.
+        no-limit: No limit
+        unit: Unit
+        max-size-title: Maximum package size
+        size-intro: An order with a package longer, wider or taller than these is refused, whichever service rate it uses. Leave a side empty for no limit.
+        length: Maximum length
+        width: Maximum width
+        height: Maximum height
     dispatch:
         title: Fleet-Ops Dispatch
         adhoc-orders: Adhoc dispatch defaults

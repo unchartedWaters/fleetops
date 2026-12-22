@@ -456,13 +456,8 @@ export const serviceRateCalculationMethods = [
     { label: 'Multi-zone Distance', value: 'multi_zone_distance', description: 'Calculate cost by splitting route distance across priced service areas and zones.' },
     { label: 'Parcel Rate', value: 'parcel', description: 'Charge a dynamic rate based on parcel/payload weight and dimensions.' },
     { label: 'Per Drop-off', value: 'per_drop', description: 'Cost applied per drop-off point.' },
-    { label: 'Quantity Tiered', value: 'quantity_tiered', description: 'Price by the number of drop-offs, in bands that charge one price or a price for each drop-off.' },
+    { label: 'Per Package', value: 'per_package', description: 'Price by the number of packages, in bands that charge one price or a price for each additional package.' },
     { label: 'Algorithm', value: 'algo', description: 'Cost calculated dynamically using algorithmic logic.' },
-];
-
-export const serviceRateQuantityTierModes = [
-    { label: 'One price for the band', value: 'waypoint', description: 'The fee is the whole price while the quantity is in this band.' },
-    { label: 'Price for each drop-off', value: 'per_waypoint', description: 'The fee is added for each drop-off in this band, on top of the bands before it.' },
 ];
 
 export const serviceRateCodCalculationMethods = [
@@ -951,7 +946,6 @@ export default function fleetOpsOptions(key) {
         routeProfileOptions,
         podOptions,
         serviceRateCalculationMethods,
-        serviceRateQuantityTierModes,
         serviceRateCodCalculationMethods,
         serviceRatePeakHourCalculationMethods,
         distanceUnits,

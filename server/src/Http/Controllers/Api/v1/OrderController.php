@@ -174,6 +174,20 @@ class OrderController extends Controller
         $serviceQuote          = $this->resolveServiceQuote($request);
         $integratedVendorOrder = null;
 
+        // orders may carry the route in `payload[...]` or at the top level; the quoted rate's limits apply to both
+        $routeKey = $request->isArray('payload') ? 'payload.' : '';
+        $rate     = $serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null;
+
+        // a package over the maximum weight refuses the whole order
+        if (is_array($request->input($routeKey . 'entities')) && ($overMax = \Fleetbase\FleetOps\Support\MaxOrderWeight::message($request->input($routeKey . 'entities'), $serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null))) {
+            return response()->json(['errors' => [$overMax]], 422);
+        }
+
+        // a per package rate supports one drop-off
+        if ($rate?->hasTooManyStops(\count(array_filter([$request->input($routeKey . 'pickup'), $request->input($routeKey . 'dropoff')])) + \count((array) $request->input($routeKey . 'waypoints', [])))) {
+            return response()->json(['errors' => ['This service supports one drop-off.']], 422);
+        }
+
         // if service quote is applied, resolve it
         if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
             // create order with integrated vendor, then resume fleetbase order creation
