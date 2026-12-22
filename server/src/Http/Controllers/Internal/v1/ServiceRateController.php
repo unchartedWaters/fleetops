@@ -49,7 +49,7 @@ class ServiceRateController extends FleetOpsController
         $applicableServiceRates = $this->getServicableForWaypoints(
             $waypoints,
             function ($query) use ($request, $serviceType) {
-                $query->where('company_uuid', $request->session()->get('company'));
+                $query->where('company_uuid', $request->session()->get('company'))->allowedForCustomer($request->input('customer'));
                 if ($serviceType) {
                     $query->where('service_type', $serviceType);
                 }
@@ -57,6 +57,17 @@ class ServiceRateController extends FleetOpsController
         );
 
         return response()->json($applicableServiceRates);
+    }
+
+    /**
+     * The service rate to preselect for a customer: the first of its allow-list, or none.
+     */
+    public function defaultForCustomer(Request $request)
+    {
+        $uuid = ServiceRate::defaultUuidFor($request->input('customer'));
+        $rate = $uuid ? ServiceRate::where('company_uuid', $request->session()->get('company'))->where('uuid', $uuid)->first() : null;
+
+        return response()->json(['service_rate' => $rate?->uuid]);
     }
 
     /**

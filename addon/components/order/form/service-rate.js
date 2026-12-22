@@ -9,6 +9,7 @@ const SERVICE_QUOTE_REFRESH_DEBOUNCE_MS = 500;
 export default class OrderFormServiceRateComponent extends Component {
     @service serviceRateActions;
     @service orderCreation;
+    @service fetch;
     @tracked selectedRate;
     @tracked serviceRates = [];
     @tracked serviceQuotes = [];
@@ -71,6 +72,17 @@ export default class OrderFormServiceRateComponent extends Component {
         this.args.resource.servicable = toggled;
         if (!toggled) return;
         this.serviceRates = yield this.serviceRateActions.queryServiceRatesForOrder.perform(this.args.resource);
+        yield this.selectCustomerDefaultRate();
+    }
+
+    // A customer limited to an allow-list of service rates has a default: its first rate.
+    async selectCustomerDefaultRate() {
+        const customer = this.args.resource?.customer?.id;
+        if (!customer || this.selectedRate) return;
+
+        const { service_rate: uuid } = await this.fetch.get('service-rates/default-for-customer', { customer });
+        const rate = uuid && this.serviceRates?.find((item) => item.id === uuid);
+        if (rate) await this.getServiceQuotes.perform(rate);
     }
 
     @task *getServiceQuotes(serviceRate) {

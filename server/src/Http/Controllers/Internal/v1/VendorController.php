@@ -5,6 +5,7 @@ namespace Fleetbase\FleetOps\Http\Controllers\Internal\v1;
 use Fleetbase\Attributes\SkipAuthorizationCheck;
 use Fleetbase\FleetOps\Exports\VendorExport;
 use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
+use Fleetbase\FleetOps\Http\Controllers\Internal\v1\Concerns\ManagesCustomerServiceRates;
 use Fleetbase\FleetOps\Http\Resources\v1\Contact as ContactResource;
 use Fleetbase\FleetOps\Imports\VendorImport;
 use Fleetbase\FleetOps\Models\Contact;
@@ -20,12 +21,16 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class VendorController extends FleetOpsController
 {
+    use ManagesCustomerServiceRates;
+
     /**
      * Permissions for methods AuthorizationGuard cannot map to a schema action (see FleetOpsController).
      *
      * @var array<string, string|string[]>
      */
     protected array $methodPermissions = [
+        'serviceRates'          => 'view vendor',
+        'updateServiceRates'    => 'update vendor',
         'assignDriver'          => 'update vendor',
         'removeDriver'          => 'update vendor',
         'addVendorPersonnel'    => 'update vendor',

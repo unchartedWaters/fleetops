@@ -138,7 +138,13 @@
             </div>
         </ContentPanel>
 
-        <CustomField::Yield @subject={{@resource}} @wrapperClass="bordered-top" />
+        {{#unless @resource.isNew}}
+        <ContentPanel @title={{t "customer.fields.service-rates"}} @open={{false}} @wrapperClass="bordered-top">
+            <Customer::ServiceRateLimits @resource={{@resource}} @path="vendors" />
+        </ContentPanel>
+    {{/unless}}
+
+    <CustomField::Yield @subject={{@resource}} @wrapperClass="bordered-top" />
 
         <RegistryYield @registry="fleet-ops:component:vendor:form" as |RegistryComponent|>
             <RegistryComponent @resource={{@resource}} @controller={{@controller}} @permission={{get-write-permission @resource}} />

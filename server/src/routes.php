@@ -781,6 +781,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                             'service-rates',
                             function ($router, $controller) {
                                 $router->get('for-route', $controller('getServicesForRoute'));
+                                $router->get('default-for-customer', $controller('defaultForCustomer'));
                                 $router->match(['get', 'post'], 'export', $controller('export'));
                             }
                         );
@@ -1229,4 +1230,8 @@ Route::prefix(config('fleetops.api.routing.internal_prefix', 'int') . '/v1')
         $router->post('vendors/{id}/personnels', 'VendorController@addVendorPersonnel');
         $router->delete('vendors/{id}/personnels/{contact}', 'VendorController@removeVendorPersonnel');
         $router->post('contacts/{id}/convert-to-vendor', 'ContactController@convertToVendor');
+        $router->get('contacts/{id}/service-rates', 'ContactController@serviceRates');
+        $router->put('contacts/{id}/service-rates', 'ContactController@updateServiceRates');
+        $router->get('vendors/{id}/service-rates', 'VendorController@serviceRates');
+        $router->put('vendors/{id}/service-rates', 'VendorController@updateServiceRates');
     });

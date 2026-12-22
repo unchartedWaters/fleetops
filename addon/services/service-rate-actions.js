@@ -113,6 +113,7 @@ export default class ServiceRateActionsService extends ResourceActionService {
             coordinates: routeCoordinates.join(';'),
             facilitator: order.facilitator?.get('isIntegratedVendor') ? order.facilitator.get('public_id') : null,
             service_type: order.order_config?.get('key'),
+            customer: order.customer?.id,
             ...params,
         };
 
@@ -178,6 +179,7 @@ export default class ServiceRateActionsService extends ResourceActionService {
                 scheduled_at: order.scheduled_at,
                 is_route_optimized: order.optimized,
                 service: serviceRate.id,
+                customer: order.customer?.id,
                 meta: order.meta,
             });
 
