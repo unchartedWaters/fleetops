@@ -179,19 +179,9 @@ class OrderController extends Controller
         // without a quoted rate, the organization's own maximum package weight applies
         $rate     = ($serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null) ?? \Fleetbase\FleetOps\Support\MaxOrderWeight::rate();
 
-        // a package over the quoted service's maximum weight is left out of the order, and the others stay
-        if ($rate && is_array($request->input($routeKey . 'entities'))) {
-            $entities = $request->input($routeKey . 'entities');
-            if ($rate->rejectsAllPackages($entities)) {
-                return response()->json(['errors' => ['Every package is over the maximum weight for this service, so the order can not be accepted.']], 422);
-            }
-
-            if ($excluded = $rate->excludedPackages($entities)) {
-                $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);
-            }
-            $accepted = $rate->acceptedPackages($entities);
-            $routeKey ? $request->merge(['payload' => array_merge((array) $request->input('payload'), ['entities' => $accepted])]) : $request->merge(['entities' => $accepted]);
-            data_set($input, $routeKey . 'entities', $accepted);
+        // a package over the maximum weight refuses the whole order
+        if ($rate && is_array($request->input($routeKey . 'entities')) && ($overMax = $rate->overMaxWeightMessage($request->input($routeKey . 'entities')))) {
+            return response()->json(['errors' => [$overMax]], 422);
         }
 
         // a per package rate supports one drop-off

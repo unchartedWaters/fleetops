@@ -288,27 +288,9 @@ class ServiceRate extends Model
     }
 
     /**
-     * The entities this rate accepts: a package over the maximum weight is excluded, and the others stay.
+     * The packages over this rate's maximum weight, each with its position in the order (from 1), weight and reason.
      */
-    public function acceptedPackages($entities): array
-    {
-        return collect($entities)->reject(fn ($entity) => $this->isOverLimit($entity, $this->max_weight, 'weight', 'weight_unit', $this->weight_limit_unit, Mass::class, 'g'))->values()->all();
-    }
-
-    /**
-     * Whether there are packages and every one of them is over the maximum weight, so the quote is rejected.
-     */
-    public function rejectsAllPackages($entities): bool
-    {
-        $entities = collect($entities)->all();
-
-        return $entities && !$this->acceptedPackages($entities);
-    }
-
-    /**
-     * The packages this rate leaves out, each with its position in the order (from 1), weight and reason.
-     */
-    public function excludedPackages($entities): array
+    public function overMaxWeightPackages($entities): array
     {
         $unit = $this->weight_limit_unit ?: 'g';
 
@@ -322,14 +304,23 @@ class ServiceRate extends Model
     }
 
     /**
-     * The per package lines of a quote: the band price for the accepted packages, the oversize and overweight
-     * fees, and a line at no charge for each package left out for being over the maximum weight. The base fee line is added before this.
+     * Why an order with a package over the maximum weight can not be accepted, naming the first such package; null when none is.
+     */
+    public function overMaxWeightMessage($entities): ?string
+    {
+        $package = $this->overMaxWeightPackages($entities)[0] ?? null;
+
+        return $package ? sprintf('Package %d (%s) is %s, so the order can not be accepted.', $package['package'], $package['weight'], $package['reason']) : null;
+    }
+
+    /**
+     * The per package lines of a quote: the band price for the packages, then the oversize and overweight
+     * fees. The base fee line is added before this.
      */
     private function addPerPackageLines($entities, &$subTotal, $lines): void
     {
         $entities = collect($entities)->all();
-        $accepted = $this->acceptedPackages($entities);
-        $tierFee  = $this->perPackageTotal(count($accepted));
+        $tierFee  = $this->perPackageTotal(count($entities));
 
         if ($tierFee > 0) {
             $subTotal += $tierFee;
@@ -343,17 +334,7 @@ class ServiceRate extends Model
             ]);
         }
 
-        $this->addOversizeFee($accepted, $subTotal, $lines);
-
-        foreach ($this->excludedPackages($entities) as $package) {
-            $lines->push([
-                'details'          => sprintf('Package %d (%s) is not accepted: %s', $package['package'], $package['weight'], $package['reason']),
-                'amount'           => 0,
-                'formatted_amount' => Utils::moneyFormat(0, $this->currency),
-                'currency'         => $this->currency,
-                'code'             => 'EXCLUDED_PACKAGE',
-            ]);
-        }
+        $this->addOversizeFee($entities, $subTotal, $lines);
     }
 
     private function isOverLimit($entity, $max, string $size, string $unit, ?string $limitUnit, string $quantity, string $base): bool

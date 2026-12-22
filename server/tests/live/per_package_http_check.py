@@ -40,10 +40,9 @@ def check(name, ok):
 check.failed = False
 
 c, q = quote([STD] * 3); check("3 packages = base fee only", c == 200 and q[0]["amount"] == q[0]["items"][0]["amount"])
-c, q = quote([STD] * 4 + [BIG]); check("package over max weight is excluded and listed", c == 200 and any(i["code"] == "EXCLUDED_PACKAGE" for i in q[0]["items"]))
-c, q = quote([BIG] * 2); check("quote rejected when every package is over max weight", c == 422)
+c, q = quote([STD] * 4 + [BIG]); check("quote rejected when one package is over max weight", c == 422 and "Package 5" in q["error"])
 c, q = quote([STD] * 2, waypoints=1); check("quote rejected for more than one drop-off", c == 422)
-c, q = quote([BIG] * 2, service=None); check("all-services list omits the rate when all packages are over max weight", c == 200 and all(x["service_rate"] != RATE for x in q))
+c, q = quote([STD, BIG], service=None); check("all-services list omits the rate when a package is over max weight", c == 200 and all(x["service_rate"] != RATE for x in q))
 
 for form in ("top-level", "payload"):
     def order(ents, waypoints=False):
@@ -53,7 +52,7 @@ for form in ("top-level", "payload"):
         body = {"type": "transport", "service_quote": quote([STD])[1][0]["id"], "dispatch": False}
         body.update({"payload": route} if form == "payload" else route)
         return call("POST", "/v1/orders", body)
-    c, o = order([STD] * 4 + [BIG]); check(f"v1 {form}: over-weight package dropped, others kept", c == 200 and len(o["payload"]["entities"]) == 4 and o["meta"]["excluded_packages"][0]["package"] == 5)
-    c, o = order([BIG] * 2); check(f"v1 {form}: order refused when all packages are over max weight", c == 422)
+    c, o = order([STD] * 4 + [BIG]); check(f"v1 {form}: order refused when one package is over max weight", c == 422)
+    c, o = order([STD] * 4); check(f"v1 {form}: order accepted when none is", c == 200)
     c, o = order([STD] * 2, True); check(f"v1 {form}: order refused for more than one drop-off", c == 422)
 sys.exit(1 if check.failed else 0)

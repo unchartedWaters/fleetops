@@ -139,22 +139,10 @@ class OrderController extends FleetOpsController
                 function ($request, &$input) {
                     $serviceQuote = ServiceQuote::resolveFromRequest($request);
 
-                    // a package over the quoted service's maximum weight is left out of the order, and the others stay
+                    // a package over the maximum weight refuses the whole order; without a quoted rate the organization's own limit applies
                     $rate = ($serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null) ?? \Fleetbase\FleetOps\Support\MaxOrderWeight::rate();
-                    if ($rate && is_array(data_get($input, 'payload.entities'))) {
-                        if ($rate->rejectsAllPackages(data_get($input, 'payload.entities'))) {
-                            return response()->error('Every package is over the maximum weight for this service, so the order can not be accepted.');
-                        }
-
-                        if ($excluded = $rate->excludedPackages(data_get($input, 'payload.entities'))) {
-                            $input['meta'] = array_merge((array) ($input['meta'] ?? []), ['excluded_packages' => $excluded]);
-                        }
-                        $accepted = $rate->acceptedPackages(data_get($input, 'payload.entities'));
-                        data_set($input, 'payload.entities', $accepted);
-                        // the payload is saved from the raw request later, so it needs the accepted list too
-                        $rawOrder = (array) $request->input('order');
-                        data_set($rawOrder, 'payload.entities', $accepted);
-                        $request->merge(['order' => $rawOrder]);
+                    if ($rate && is_array(data_get($input, 'payload.entities')) && ($overMax = $rate->overMaxWeightMessage(data_get($input, 'payload.entities')))) {
+                        return response()->error($overMax);
                     }
 
                     // a per package rate supports one drop-off

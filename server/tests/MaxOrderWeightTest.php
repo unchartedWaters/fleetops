@@ -7,14 +7,11 @@ test('no limit set means no rate to check against', function () {
     expect(MaxOrderWeight::rateFrom([]))->toBeNull();
 });
 
-test('the company limit leaves out only the packages over it, in any unit', function () {
-    $rate     = MaxOrderWeight::rateFrom(['value' => 50, 'unit' => 'kg']);
-    $entities = [['weight' => 5, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb'], ['weight' => 40, 'weight_unit' => 'kg']];
+test('the company limit finds any package over it, in any unit', function () {
+    $rate = MaxOrderWeight::rateFrom(['value' => 50, 'unit' => 'kg']);
 
-    expect($rate->acceptedPackages($entities))->toHaveCount(2)
-        ->and($rate->excludedPackages($entities)[0]['package'])->toBe(2)
-        ->and($rate->rejectsAllPackages($entities))->toBeFalse()
-        ->and($rate->rejectsAllPackages([['weight' => 60, 'weight_unit' => 'kg']]))->toBeTrue();
+    expect($rate->overMaxWeightPackages([['weight' => 5, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb'], ['weight' => 40, 'weight_unit' => 'kg']]))->toHaveCount(1)
+        ->and($rate->overMaxWeightPackages([['weight' => 5, 'weight_unit' => 'kg'], ['weight' => 40, 'weight_unit' => 'kg']]))->toBe([]);
 });
 
 test('normalize keeps a positive number and a known unit only', function () {

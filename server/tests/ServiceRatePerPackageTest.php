@@ -99,22 +99,17 @@ test('a rate with only an overweight fee does not charge for size', function () 
     expect($subTotal)->toBe(1200 + 300);
 });
 
-test('a package over the maximum weight is excluded and the others are still priced', function () {
-    $rate = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
+test('the packages over the maximum weight are listed with their position, weight and reason', function () {
+    $rate     = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
     $packages = [['weight' => 5, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb'], [], ['weight' => 60, 'weight_unit' => 'kg']];
 
-    expect($rate->acceptedPackages($packages))->toHaveCount(2)
-        ->and(fleetopsLimitedPerPackageRate()->acceptedPackages($packages))->toHaveCount(4);
-
-    [$subTotal, $lines] = $rate->quoteFromPreliminaryData($packages, ['a', 'b']);
-
-    // 2 packages are accepted: $12; 2 are over 50 kg and listed at no charge
-    expect($subTotal)->toBe(1200)
-        ->and($lines->pluck('details')->all())->toContain('Package 2 (120 lb) is not accepted: over the 50 kg maximum weight', 'Package 4 (60 kg) is not accepted: over the 50 kg maximum weight')
-        ->and($rate->excludedPackages($packages))->toBe([
-            ['package' => 2, 'weight' => '120 lb', 'reason' => 'over the 50 kg maximum weight'],
-            ['package' => 4, 'weight' => '60 kg', 'reason' => 'over the 50 kg maximum weight'],
-        ]);
+    expect($rate->overMaxWeightPackages($packages))->toBe([
+        ['package' => 2, 'weight' => '120 lb', 'reason' => 'over the 50 kg maximum weight'],
+        ['package' => 4, 'weight' => '60 kg', 'reason' => 'over the 50 kg maximum weight'],
+    ])
+        ->and($rate->overMaxWeightMessage($packages))->toBe('Package 2 (120 lb) is over the 50 kg maximum weight, so the order can not be accepted.')
+        ->and(fleetopsLimitedPerPackageRate()->overMaxWeightPackages($packages))->toBe([])
+        ->and($rate->overMaxWeightPackages([['weight' => 5, 'weight_unit' => 'kg'], []]))->toBe([]);
 });
 
 test('a per package rate prices the number of packages and supports one drop-off only', function () {
@@ -125,13 +120,4 @@ test('a per package rate prices the number of packages and supports one drop-off
         ->and($rate->hasTooManyStops(2))->toBeFalse()
         ->and($rate->hasTooManyStops(3))->toBeTrue()
         ->and((new ServiceRate(['rate_calculation_method' => 'per_drop']))->hasTooManyStops(5))->toBeFalse();
-});
-
-test('a quote is rejected when every package is over the maximum weight', function () {
-    $rate = fleetopsLimitedPerPackageRate(['max_weight' => 50]);
-
-    expect($rate->rejectsAllPackages([['weight' => 60, 'weight_unit' => 'kg'], ['weight' => 120, 'weight_unit' => 'lb']]))->toBeTrue()
-        ->and($rate->rejectsAllPackages([['weight' => 60, 'weight_unit' => 'kg'], ['weight' => 5, 'weight_unit' => 'kg']]))->toBeFalse()
-        ->and($rate->rejectsAllPackages([]))->toBeFalse()
-        ->and(fleetopsLimitedPerPackageRate()->rejectsAllPackages([['weight' => 999, 'weight_unit' => 'kg']]))->toBeFalse();
 });

@@ -268,8 +268,8 @@ class ServiceQuoteController extends Controller
                 return response()->json(['error' => 'This service supports one drop-off.'], 422);
             }
 
-            if ($serviceRate && $serviceRate->rejectsAllPackages($entities)) {
-                return response()->json(['error' => 'Every package is over the maximum weight for this service.'], 422);
+            if ($serviceRate && $serviceRate->overMaxWeightPackages($entities)) {
+                return response()->json(['error' => $serviceRate->overMaxWeightMessage($entities)], 422);
             }
 
             if ($serviceRate) {
@@ -316,7 +316,7 @@ class ServiceQuoteController extends Controller
         // calculate quotes
         foreach ($serviceRates as $serviceRate) {
             // a service that can't take this many drop-offs is not offered
-            if ($serviceRate->hasTooManyStops(count($waypoints)) || $serviceRate->rejectsAllPackages($entities)) {
+            if ($serviceRate->hasTooManyStops(count($waypoints)) || $serviceRate->overMaxWeightPackages($entities)) {
                 continue;
             }
 
