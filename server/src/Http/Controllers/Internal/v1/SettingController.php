@@ -38,6 +38,7 @@ class SettingController extends Controller
             'savedDriverOnboardSettings'              => 'update navigator-settings',
             'rotateDriverJoinCode'                    => 'update navigator-settings',
             'saveNavigatorAppSettings'                => 'update navigator-settings',
+            'saveMaxOrderWeight'                      => 'update order-config',
             'saveCustomerEnabledOrderConfigs'         => 'update order-config',
             'saveCustomerPortalPaymentConfig'         => 'update payments',
             'saveNotificationSettings'                => 'update notification-settings',
@@ -200,6 +201,22 @@ class SettingController extends Controller
         $settings = \Fleetbase\FleetOps\Support\NavigatorSettings::save(session('company'), $request->inputArray('navigatorAppSettings', []));
 
         return response()->json(['navigatorAppSettings' => $settings]);
+    }
+
+    /**
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getMaxOrderWeight()
+    {
+        return response()->json(['maxOrderWeight' => \Fleetbase\FleetOps\Support\MaxOrderWeight::get(session('company'))]);
+    }
+
+    /**
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveMaxOrderWeight(Request $request)
+    {
+        return response()->json(['maxOrderWeight' => \Fleetbase\FleetOps\Support\MaxOrderWeight::save(session('company'), $request->inputArray('maxOrderWeight', []))]);
     }
 
     /**

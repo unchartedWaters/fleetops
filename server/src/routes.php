@@ -1031,6 +1031,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                                         $router->post('entity-editing-settings', 'SettingController@saveEntityEditingSettings');
                                         $router->post('driver-onboard-settings', 'SettingController@savedDriverOnboardSettings');
                                         $router->get('driver-onboard-settings/{companyId}', 'SettingController@getDriverOnboardSettings');
+                                        $router->get('max-order-weight', 'SettingController@getMaxOrderWeight');
+                                        $router->post('max-order-weight', 'SettingController@saveMaxOrderWeight');
                                         $router->get('navigator-app-settings', 'SettingController@getNavigatorAppSettings');
                                         $router->post('navigator-app-settings', 'SettingController@saveNavigatorAppSettings');
                                         $router->get('driver-pay-settings', 'CashHandoverController@getPaySettings');
