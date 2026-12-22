@@ -1,18 +1,22 @@
 <InputGroup @name={{t "customer.fields.service-rates"}} @helpText={{t "customer.fields.service-rates-help-text"}}>
-    <ModelSelect
-        @modelName="service-rate"
-        @selectedModel={{this.picked}}
-        @optionLabel="service_name"
-        @placeholder={{if this.serviceRates.length (t "customer.fields.service-rates-add") (t "customer.fields.service-rates-all")}}
-        @triggerClass="form-select form-input w-full"
-        @infiniteScroll={{false}}
-        @renderInPlace={{true}}
-        @onChange={{this.addServiceRate}}
-        @disabled={{or (cannot-write @resource) this.saveServiceRates.isRunning}}
-        as |model|
-    >
-        {{model.service_name}}
-    </ModelSelect>
+    {{!-- Rendered only once loaded: ModelSelect reads @disabled just once, and saving replaces the whole list. --}}
+    {{#if this.isLoaded}}
+        <ModelSelect
+            @modelName="service-rate"
+            @selectedModel={{this.picked}}
+            @optionLabel="service_name"
+            @query={{hash limit=-1}}
+            @placeholder={{if this.serviceRates.length (t "customer.fields.service-rates-add") (t "customer.fields.service-rates-all")}}
+            @triggerClass="form-select form-input w-full"
+            @infiniteScroll={{false}}
+            @renderInPlace={{true}}
+            @onChange={{this.addServiceRate}}
+            @disabled={{cannot-write @resource}}
+            as |model|
+        >
+            {{model.service_name}}
+        </ModelSelect>
+    {{/if}}
 </InputGroup>
 {{#if this.serviceRates.length}}
     <ol class="mt-2 space-y-1 text-xs">

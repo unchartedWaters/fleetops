@@ -17,6 +17,8 @@ export default class CustomerServiceRateLimitsComponent extends Component {
     @tracked serviceRates = [];
     // Holds the picker's choice until it is saved, so the picker can be cleared again.
     @tracked picked = null;
+    // Saving replaces the whole list, so nothing may be changed until the saved list has loaded.
+    @tracked isLoaded = false;
 
     constructor() {
         super(...arguments);
@@ -26,14 +28,16 @@ export default class CustomerServiceRateLimitsComponent extends Component {
     @task *loadServiceRates() {
         try {
             const { service_rates: uuids } = yield this.fetch.get(`${this.args.path}/${this.args.resource.id}/service-rates`);
-            const all = yield this.store.query('service-rate', {});
-            this.serviceRates = all.filter((rate) => uuids.includes(rate.id));
+            const all = yield this.store.query('service-rate', { limit: -1 });
+            this.serviceRates = uuids.map((uuid) => all.find((rate) => rate.id === uuid)).filter(Boolean);
+            this.isLoaded = true;
         } catch (err) {
             this.notifications.serverError(err);
         }
     }
 
-    @task *saveServiceRates(rates) {
+    // One save at a time: each sends the whole list.
+    @task({ drop: true }) *saveServiceRates(rates) {
         try {
             yield this.fetch.put(`${this.args.path}/${this.args.resource.id}/service-rates`, { service_rates: rates.map((rate) => rate.id) });
             this.serviceRates = rates;
