@@ -49,7 +49,7 @@ class ServiceRateController extends FleetOpsController
         $applicableServiceRates = $this->getServicableForWaypoints(
             $waypoints,
             function ($query) use ($request, $serviceType) {
-                $query->where('company_uuid', $request->session()->get('company'));
+                $query->where('company_uuid', $request->session()->get('company'))->allowedForCustomer($request->input('customer'));
                 if ($serviceType) {
                     $query->where('service_type', $serviceType);
                 }

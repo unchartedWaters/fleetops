@@ -120,7 +120,7 @@ class ServiceQuoteController extends Controller
             $serviceType,
             $currency,
             function ($query) use ($request) {
-                $query->where('company_uuid', $request->session()->get('company'));
+                $query->where('company_uuid', $request->session()->get('company'))->allowedForCustomer($request->input('customer'));
             }
         );
         $serviceQuotes = collect();
@@ -300,7 +300,7 @@ class ServiceQuoteController extends Controller
             $serviceType,
             $currency,
             function ($query) use ($request) {
-                $query->where('company_uuid', $request->session()->get('company'));
+                $query->where('company_uuid', $request->session()->get('company'))->allowedForCustomer($request->input('customer'));
             }
         );
         $serviceQuotes = collect();
@@ -371,12 +371,12 @@ class ServiceQuoteController extends Controller
                     if ($currency) {
                         $q->where(DB::raw('lower(currency)'), strtolower($currency));
                     }
-                })->first();
+                })->allowedForCustomer(request()->input('customer'))->first();
     }
 
     protected function findServiceRateByUuid(string $service): ?ServiceRate
     {
-        return ServiceRate::where('uuid', $service)->first();
+        return ServiceRate::where('uuid', $service)->allowedForCustomer(request()->input('customer'))->first();
     }
 
     protected function getServicableServiceRates(iterable $waypoints, ?string $serviceType, mixed $currency, callable $callback): iterable

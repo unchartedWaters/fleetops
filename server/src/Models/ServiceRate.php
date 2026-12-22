@@ -117,6 +117,25 @@ class ServiceRate extends Model
         return $this->hasMany(ServiceRateFee::class);
     }
 
+    /**
+     * Keep the rates a customer may use: all of them when the customer has no allow-list,
+     * else only the listed ones. No customer keeps every rate.
+     * $customer is a contact or vendor uuid or public id.
+     */
+    public function scopeAllowedForCustomer($query, mixed $customer)
+    {
+        if (!is_string($customer) || $customer === '') {
+            return $query;
+        }
+
+        $uuid = Contact::where('public_id', $customer)->value('uuid') ?? Vendor::where('public_id', $customer)->value('uuid') ?? $customer;
+        $rows = CustomerServiceRate::where('customer_uuid', $uuid);
+
+        return $query->where(function ($q) use ($rows) {
+            $q->whereIn('service_rates.uuid', (clone $rows)->select('service_rate_uuid'))->orWhereNotExists($rows->toBase());
+        });
+    }
+
     public function parcelFees(): HasMany
     {
         return $this->hasMany(ServiceRateParcelFee::class);
