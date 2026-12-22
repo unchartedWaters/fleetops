@@ -24,6 +24,23 @@
                     </InputGroup>
                 </div>
             </ContentPanel>
+            <ContentPanel @title={{t "settings.order-limits.max-size-title"}} @open={{true}} @wrapperClass="bordered-classic">
+                <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">{{t "settings.order-limits.size-intro"}}</p>
+                <div class="grid grid-cols-4 gap-x-6">
+                    <InputGroup @name={{t "settings.order-limits.length"}}>
+                        <Input @type="number" @value={{this.length}} class="form-input" min="0" step="any" placeholder={{t "settings.order-limits.no-limit"}} data-test-max-length />
+                    </InputGroup>
+                    <InputGroup @name={{t "settings.order-limits.width"}}>
+                        <Input @type="number" @value={{this.width}} class="form-input" min="0" step="any" placeholder={{t "settings.order-limits.no-limit"}} data-test-max-width />
+                    </InputGroup>
+                    <InputGroup @name={{t "settings.order-limits.height"}}>
+                        <Input @type="number" @value={{this.height}} class="form-input" min="0" step="any" placeholder={{t "settings.order-limits.no-limit"}} data-test-max-height />
+                    </InputGroup>
+                    <InputGroup @name={{t "settings.order-limits.unit"}}>
+                        <Select @value={{this.dimensionsUnit}} @options={{this.dimensionUnits}} @onSelect={{fn (mut this.dimensionsUnit)}} class="w-full" data-test-max-dimensions-unit />
+                    </InputGroup>
+                </div>
+            </ContentPanel>
         </div>
     </div>
 </Layout::Section::Body>

@@ -176,11 +176,10 @@ class OrderController extends Controller
 
         // orders may carry the route in `payload[...]` or at the top level; the quoted rate's limits apply to both
         $routeKey = $request->isArray('payload') ? 'payload.' : '';
-        // without a quoted rate, the organization's own maximum package weight applies
-        $rate     = ($serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null) ?? \Fleetbase\FleetOps\Support\MaxOrderWeight::rate();
+        $rate     = $serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null;
 
         // a package over the maximum weight refuses the whole order
-        if ($rate && is_array($request->input($routeKey . 'entities')) && ($overMax = $rate->overMaxWeightMessage($request->input($routeKey . 'entities')))) {
+        if (is_array($request->input($routeKey . 'entities')) && ($overMax = \Fleetbase\FleetOps\Support\MaxOrderWeight::message($request->input($routeKey . 'entities'), $serviceQuote instanceof ServiceQuote ? $serviceQuote->serviceRate : null))) {
             return response()->json(['errors' => [$overMax]], 422);
         }
 

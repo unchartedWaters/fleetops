@@ -268,8 +268,8 @@ class ServiceQuoteController extends Controller
                 return response()->json(['error' => 'This service supports one drop-off.'], 422);
             }
 
-            if ($serviceRate && $serviceRate->overMaxWeightPackages($entities)) {
-                return response()->json(['error' => $serviceRate->overMaxWeightMessage($entities)], 422);
+            if ($serviceRate && ($overMax = \Fleetbase\FleetOps\Support\MaxOrderWeight::message($entities, $serviceRate))) {
+                return response()->json(['error' => $overMax], 422);
             }
 
             if ($serviceRate) {
@@ -316,7 +316,7 @@ class ServiceQuoteController extends Controller
         // calculate quotes
         foreach ($serviceRates as $serviceRate) {
             // a service that can't take this many drop-offs is not offered
-            if ($serviceRate->hasTooManyStops(count($waypoints)) || $serviceRate->overMaxWeightPackages($entities)) {
+            if ($serviceRate->hasTooManyStops(count($waypoints)) || \Fleetbase\FleetOps\Support\MaxOrderWeight::message($entities, $serviceRate)) {
                 continue;
             }
 

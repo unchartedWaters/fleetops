@@ -3896,11 +3896,16 @@ settings:
         title: Fleet-Ops Order Limits
         saved: Order limits saved.
         max-weight-title: Maximum package weight
-        intro: Packages over this weight are left out of an order, and an order of only such packages is refused. This applies to orders without a quoted service rate; a service rate's own maximum weight takes its place when it has one.
+        intro: An order with a package over this weight is refused. This applies to orders without a quoted service rate; a service rate's own maximum weight takes its place when it has one.
         max-weight: Maximum weight per package
         max-weight-help-text: Leave empty for no limit.
         no-limit: No limit
         unit: Unit
+        max-size-title: Maximum package size
+        size-intro: An order with a package longer, wider or taller than these is refused, whichever service rate it uses. Leave a side empty for no limit.
+        length: Maximum length
+        width: Maximum width
+        height: Maximum height
     dispatch:
         title: Fleet-Ops Dispatch
         adhoc-orders: Adhoc dispatch defaults
